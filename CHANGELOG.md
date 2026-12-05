@@ -4,7 +4,7 @@ Todos los cambios relevantes de Cible se documentan aquí. El formato sigue [Kee
 
 ## [Sin publicar]
 
-## [0.1.0] - Pendiente de publicar
+## [0.1.0] - 2026-12-04
 
 Primera versión alfa.
 
@@ -16,6 +16,8 @@ Primera versión alfa.
 - Campañas con límite de ritmo, plantillas de Meta, secuencias, reportes de SLA, tiempos y satisfacción (CSAT).
 - Flujos de conversación visuales con simulador y versionado.
 - Centro de IA configurable (Anthropic, OpenAI, Google Gemini y APIs compatibles), base de conocimiento con pgvector y reportes semanales.
+- WebChat embebible: burbuja para instalar en cualquier sitio, con guía "Instalar en mi sitio" en la tarjeta del canal y página de prueba.
+- Migración desde otros CRM: importación de contactos, embudos y reglas desde CSV/Excel (permiso `migracion:crm:importar`).
 - Moderación de comentarios de Facebook e Instagram y calendario de publicaciones.
 - Roles y permisos, 2FA, auditoría, credenciales cifradas, respaldo y restauración de PostgreSQL.
 - Imágenes de Docker publicadas en GitHub Container Registry (`ghcr.io`) para backend, frontend y PostgreSQL.
