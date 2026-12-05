@@ -43,15 +43,25 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Borra solo los datos creados por el demo y sale.")
+        parser.add_argument("--organizacion", default="", help="Slug o ID de la organización destino (por defecto, la primera activa).")
 
     def handle(self, *args, **opts):
         if getattr(settings, "APP_ENV", "") == "production":
             raise CommandError("seed_demo se niega a correr con APP_ENV=production.")
         from apps.core.models import Organization
 
-        self.org = Organization.objects.filter(activo=True).order_by("id").first()
+        ident = (opts["organizacion"] or "").strip()
+        if ident:
+            filtro = {"pk": int(ident)} if ident.isdigit() else {"slug__iexact": ident}
+            self.org = Organization.objects.filter(**filtro).first()
+            if not self.org:
+                raise CommandError(f"Organización no encontrada: {ident}")
+        else:
+            self.org = Organization.objects.filter(estado=Organization.Estado.ACTIVA).order_by("id").first()
         if not self.org:
             raise CommandError("No hay organización. Ejecuta migrate y seed_permisos primero.")
+        # El correo es único global (D4): cada organización demo usa su propio subdominio.
+        self.dominio = f"{self.org.slug}.example.org" if ident else "example.org"
         self.rng = random.Random(42)
         self.ahora = timezone.now()
         if opts["reset"]:
@@ -63,7 +73,7 @@ class Command(BaseCommand):
                 paso()
             except ImportError as exc:  # app ausente en este checkout
                 self.stdout.write(self.style.WARNING(f"Omitido {paso.__name__}: {exc}"))
-        self.stdout.write(self.style.SUCCESS(f"Demo listo. Usuarios demo: demo.*@example.org / {PASSWORD}"))
+        self.stdout.write(self.style.SUCCESS(f"Demo listo. Usuarios demo: demo.*@{self.dominio} / {PASSWORD}"))
         self.stdout.write(f"Creados en esta corrida: {self.stats or 'nada nuevo'}")
 
     # -- utilidades --
@@ -122,7 +132,7 @@ class Command(BaseCommand):
             KnowledgeDocument.objects.filter(organizacion=self.org, fuente__startswith="demo:").delete(),
             AIPrompt.objects.filter(organizacion=self.org, clave__startswith="demo-").delete(),
             prov.delete(),
-            User.objects.filter(email__startswith="demo.", email__endswith="@example.org").delete(),
+            User.objects.filter(organizacion=self.org, email__startswith="demo.", email__endswith=f"@{self.dominio}").delete(),
         ]
         total = sum(b[0] for b in borrados)
         self.stdout.write(self.style.SUCCESS(f"Demo eliminado ({total} filas, incluidas cascadas)."))
@@ -133,7 +143,7 @@ class Command(BaseCommand):
 
         self.usr = []
         for nombre, rol, area in USUARIOS:
-            email = f"demo.{nombre.split()[0].lower()}@example.org".replace("í", "i").replace("á", "a")
+            email = f"demo.{nombre.split()[0].lower()}@{self.dominio}".replace("í", "i").replace("á", "a")
             u, c = User.objects.get_or_create(email=email, defaults={
                 "username": email, "nombre_completo": nombre, "organizacion": self.org,
                 "rol": Role.objects.filter(organizacion=self.org, nombre=rol).first(),

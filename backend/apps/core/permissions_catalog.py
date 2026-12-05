@@ -71,12 +71,25 @@ PERMISOS_CATALOGO: list[tuple[str, str]] = [
     ("core:respaldo:ver", "Ver estado de respaldos de base de datos y archivos multimedia"),
     ("contactos:habeas_data:ver", "Ver bandeja de solicitudes de Habeas Data (exportación, eliminación, anonimización)"),
     ("contactos:habeas_data:gestionar", "Crear, aprobar, rechazar y ejecutar solicitudes de Habeas Data"),
+    # Administración de plataforma (solo es_admin_plataforma)
+    ("plataforma:organizacion:ver", "Ver organizaciones de la plataforma, sus dominios y métricas"),
+    ("plataforma:organizacion:gestionar", "Crear, editar, suspender organizaciones, gestionar dominios y entrar como soporte"),
+]
+
+AREAS_BASE: list[tuple[str, str, str]] = [
+    ("Comunicaciones", "Gestión de redes sociales, difusión y campañas informativas", "#0d9488"),
+    ("Atención Comunitaria", "Respuesta directa a consultas por WhatsApp, Instagram y Facebook", "#2563eb"),
+    ("Programas y Voluntariado", "Orientación sobre actividades, talleres y voluntariado", "#7c3aed"),
 ]
 
 ROLES_BASE: dict[str, dict] = {
     "Administrador": {
         "descripcion": "Acceso completo a todos los módulos, identidad de marca, canales, seguridad e IA.",
-        "permisos": [codigo for codigo, _ in PERMISOS_CATALOGO],
+        "permisos": [
+            codigo
+            for codigo, _ in PERMISOS_CATALOGO
+            if codigo != "core:respaldo:ver" and not codigo.startswith("plataforma:")
+        ],
     },
     "Coordinador de Comunicación": {
         "descripcion": "Supervisión de bandeja completa, canales, campañas, flujos, reportes y gestión de áreas.",

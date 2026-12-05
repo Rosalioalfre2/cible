@@ -1,64 +1,40 @@
 from django.core.management.base import BaseCommand
 
-from apps.core.models import Department, Organization, PermissionCode, Role
-from apps.core.permissions_catalog import PERMISOS_CATALOGO, ROLES_BASE
+from apps.core.models import Organization, OrganizationDomain
+from apps.core.org_bootstrap import sembrar_areas, sembrar_permisos, sembrar_roles
+from apps.core.permissions_catalog import PERMISOS_CATALOGO
 
 
 class Command(BaseCommand):
     help = "Sincroniza permisos (modulo:entidad:accion), organización inicial, roles base y áreas."
 
     def handle(self, *args, **options):
-        creados = 0
-        for codigo, descripcion in PERMISOS_CATALOGO:
-            modulo, entidad, accion = codigo.split(":", 2)
-            _, created = PermissionCode.objects.update_or_create(
-                codigo=codigo,
-                defaults={
-                    "modulo": modulo,
-                    "entidad": entidad,
-                    "accion": accion,
-                    "descripcion": descripcion,
-                },
-            )
-            if created:
-                creados += 1
+        creados = sembrar_permisos()
 
         org, _ = Organization.objects.get_or_create(
             id=1,
             defaults={
                 "nombre": "Mi Organización",
+                "slug": "mi-organizacion",
                 "nombre_corto": "Cible",
                 "eslogan": "Plataforma de Comunicación y Gestión de Redes Sociales",
                 "color_primario": "#0d9488",
                 "color_secundario": "#2563eb",
+                "estado": Organization.Estado.ACTIVA,
             },
         )
-
-        permisos_by_code = {p.codigo: p for p in PermissionCode.objects.all()}
-        for nombre_rol, cfg in ROLES_BASE.items():
-            rol, _ = Role.objects.update_or_create(
+        if (
+            not org.dominios.exists()
+            and not OrganizationDomain.objects.filter(dominio="localhost").exists()
+        ):
+            OrganizationDomain.objects.create(
                 organizacion=org,
-                nombre=nombre_rol,
-                defaults={
-                    "descripcion": cfg["descripcion"],
-                    "es_sistema": True,
-                },
-            )
-            rol.permisos.set(
-                [permisos_by_code[c] for c in cfg["permisos"] if c in permisos_by_code]
+                dominio="localhost",
+                es_principal=True,
             )
 
-        areas_base = [
-            ("Comunicaciones", "Gestión de redes sociales, difusión y campañas informativas", "#0d9488"),
-            ("Atención Comunitaria", "Respuesta directa a consultas por WhatsApp, Instagram y Facebook", "#2563eb"),
-            ("Programas y Voluntariado", "Orientación sobre actividades, talleres y voluntariado", "#7c3aed"),
-        ]
-        for nombre, desc, color in areas_base:
-            Department.objects.get_or_create(
-                organizacion=org,
-                nombre=nombre,
-                defaults={"descripcion": desc, "color": color},
-            )
+        sembrar_roles(org)
+        sembrar_areas(org)
 
         self.stdout.write(
             self.style.SUCCESS(
