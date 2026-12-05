@@ -19,7 +19,7 @@ jobs:
           - { nombre: frontend, contexto: frontend, target: runner }
           - { nombre: postgres, contexto: infra/postgres }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Dueño en minúsculas (ghcr.io lo exige)
         run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
       - uses: docker/setup-buildx-action@v3
@@ -50,7 +50,7 @@ jobs:
     needs: imagenes
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: gh release create "$GITHUB_REF_NAME" --generate-notes --prerelease --title "$GITHUB_REF_NAME"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
