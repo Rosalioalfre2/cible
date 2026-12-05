@@ -12,6 +12,7 @@ from apps.core.models import (
     SecurityAuditLog,
     User,
 )
+from apps.core.permissions import is_platform_only_permission
 from apps.core.validators import validate_safe_image
 
 
@@ -144,6 +145,17 @@ class RoleSerializer(serializers.ModelSerializer):
             "actualizado_en",
         ]
         read_only_fields = ["es_sistema", "creado_en", "actualizado_en"]
+
+    def validate_permisos_codigos(self, value: list[PermissionCode]):
+        request = self.context.get("request")
+        is_platform = bool(request and request.user and request.user.es_admin_plataforma)
+        if not is_platform:
+            prohibidos = [p.codigo for p in value if is_platform_only_permission(p.codigo)]
+            if prohibidos:
+                raise serializers.ValidationError(
+                    f"Los siguientes permisos están reservados a la plataforma: {', '.join(prohibidos)}."
+                )
+        return value
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
@@ -280,7 +292,8 @@ class MeSerializer(UserSerializer):
     organizacion_detalle = PublicBrandingSerializer(source="organizacion", read_only=True)
 
     class Meta(UserSerializer.Meta):
-        fields = UserSerializer.Meta.fields + ["permisos", "organizacion_detalle"]
+        fields = UserSerializer.Meta.fields + ["permisos", "organizacion_detalle", "debe_cambiar_password"]
+        read_only_fields = UserSerializer.Meta.read_only_fields + ["debe_cambiar_password"]
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_permisos(self, obj: User) -> list[str]:

@@ -29,6 +29,8 @@ ALLOWED_HOSTS = [
     for h in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,backend").split(",")
     if h.strip()
 ]
+# Solo detrás de un proxy de confianza que sobrescriba X-Forwarded-Host (ver docs/MULTI_ORGANIZACION_OPERACION.md).
+USE_X_FORWARDED_HOST = os.getenv("DJANGO_USE_X_FORWARDED_HOST", "false").lower() == "true"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -66,6 +68,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.core.middleware.OrganizationContextMiddleware",
     "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
@@ -163,7 +166,7 @@ CORS_ALLOW_CREDENTIALS = True
 # DRF
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.core.authentication.OrganizationJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -205,6 +208,9 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
+# Minutos de vida del token "entrar como" de soporte (administración de plataforma).
+PLATAFORMA_ENTRAR_COMO_MINUTOS = int(os.getenv("PLATAFORMA_ENTRAR_COMO_MINUTOS", "15"))
+
 SPECTACULAR_SETTINGS = {
     "TITLE": "CRM Comunicación & Redes Sociales API",
     "DESCRIPTION": "API REST de la plataforma propia de comunicación omnicanal, redes sociales, flujos e IA configurable.",
@@ -237,6 +243,11 @@ FLOWS_SYNC = os.getenv("FLOWS_SYNC", "true" if DEBUG else "false").lower() == "t
 # Directorio configurable de respaldos PostgreSQL + media_data (solo lectura desde API)
 BACKUP_DIR = os.getenv("BACKUP_DIR", str(BASE_DIR / "backups"))
 BACKUP_RETENTION_DAYS = int(os.getenv("BACKUP_RETENTION_DAYS", "14"))
+
+# Compatibilidad temporal de migración para webhooks Meta sin token en URL (solo 1 organización).
+META_WEBHOOK_ALLOW_LEGACY_SINGLE_ORG = (
+    os.getenv("META_WEBHOOK_ALLOW_LEGACY_SINGLE_ORG", "false").lower() == "true"
+)
 
 # Reportes semanales de IA (apps.ai_engine.reports).
 AI_REPORT_MAX_MESSAGES = int(os.getenv("AI_REPORT_MAX_MESSAGES", "500"))

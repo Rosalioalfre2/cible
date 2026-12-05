@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.core.permissions import require_permission
+from apps.core.permissions import IsPlatformAdmin, require_permission
 
 
 class BackupItemSerializer(serializers.Serializer):
@@ -154,7 +154,7 @@ def _list_backups_from_dir(backup_dir: Path, limit: int = 50) -> dict:
 class BackupStatusView(APIView):
     """Endpoint de solo lectura que lista los últimos respaldos desde BACKUP_DIR."""
 
-    permission_classes = [IsAuthenticated, require_permission("core:respaldo:ver")]
+    permission_classes = [IsAuthenticated, IsPlatformAdmin, require_permission("core:respaldo:ver")]
 
     @extend_schema(responses=BackupStatusResponseSerializer, tags=["Respaldos"])
     def get(self, request):

@@ -14,12 +14,19 @@ def test_backup_status_api_lists_manifests_and_respects_rbac(tmp_path, settings)
     admin_role = Role.objects.get(organizacion=org, nombre="Administrador")
     asesor_role = Role.objects.get(organizacion=org, nombre="Asesor de Atención")
 
-    admin = User.objects.create_user(
+    admin_org = User.objects.create_user(
         email="admin.backup@ong.org",
         password="SuperPassword2026!",
-        nombre_completo="Admin Backup",
+        nombre_completo="Admin Backup Org",
         organizacion=org,
         rol=admin_role,
+        is_superuser=True,
+    )
+    platform_admin = User.objects.create_superuser(
+        email="platform.backup@cible.org",
+        password="PlatformPassword2026!",
+        nombre_completo="Admin Plataforma",
+        organizacion=None,
     )
     asesor = User.objects.create_user(
         email="asesor.backup@ong.org",
@@ -33,8 +40,13 @@ def test_backup_status_api_lists_manifests_and_respects_rbac(tmp_path, settings)
     asesor_client.force_authenticate(user=asesor)
     assert asesor_client.get("/api/core/respaldos/").status_code == 403
 
+    # Un administrador de organización (incluso is_superuser con organización) NO puede ver respaldos globales
+    admin_org_client = APIClient()
+    admin_org_client.force_authenticate(user=admin_org)
+    assert admin_org_client.get("/api/core/respaldos/").status_code == 403
+
     admin_client = APIClient()
-    admin_client.force_authenticate(user=admin)
+    admin_client.force_authenticate(user=platform_admin)
 
     # Directorio inexistente -> responde 200 con directorio_existe=False
     missing_dir = tmp_path / "no_existe"

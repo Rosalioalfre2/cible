@@ -64,7 +64,7 @@ def test_health_and_public_branding(seeded_env):
     assert r_health.status_code == 200
     assert r_health.data["status"] == "ok"
 
-    r_brand = client.get("/api/core/branding/")
+    r_brand = client.get("/api/core/branding/", HTTP_HOST="localhost")
     assert r_brand.status_code == 200
     assert r_brand.data["nombre"] == "Mi Organización"
     assert r_brand.data["color_primario"] == "#0d9488"

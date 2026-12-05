@@ -8,9 +8,10 @@ from django.db import connection
 from django.db.models import Count, Q
 from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
-from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from drf_spectacular.utils import OpenApiParameter, extend_schema
+from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -19,15 +20,22 @@ from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, Ou
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.core.audit import registrar_evento_seguridad
+from apps.core.authentication import emitir_refresh_token
 from apps.core.models import (
     Department,
     Organization,
+    OrganizationDomain,
     PermissionCode,
     Role,
     SecurityAuditLog,
     User,
 )
-from apps.core.permissions import HasPermissionCode, require_permission
+from apps.core.permissions import (
+    HasActiveOrganization,
+    HasPermissionCode,
+    is_platform_only_permission,
+    require_permission,
+)
 from apps.core.serializers import (
     ChangePasswordSerializer,
     DepartmentSerializer,
@@ -47,6 +55,11 @@ from apps.core.serializers import (
     UserSerializer,
 )
 from apps.core.throttles import LoginRateThrottle
+from apps.core.viewsets import (
+    OrgScopedAPIView,
+    OrgScopedModelViewSet,
+    OrgScopedReadOnlyModelViewSet,
+)
 
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
@@ -83,32 +96,67 @@ class HealthView(APIView):
         )
 
 
+def _resolver_organizacion_publica(request) -> Organization | None:
+    """Organización por Host (OrganizationDomain); `?slug=` solo como respaldo si el host no tiene dominio."""
+    host = request.get_host().split(":")[0].lower()
+    dominio = OrganizationDomain.objects.select_related("organizacion").filter(dominio=host).first()
+    if dominio:
+        return dominio.organizacion
+    slug = (request.query_params.get("slug") or "").strip().lower()
+    if slug:
+        return Organization.objects.filter(slug=slug).first()
+    return None
+
+
 class PublicBrandingView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    @extend_schema(responses=PublicBrandingSerializer, tags=["Marca"])
+    @extend_schema(
+        responses=PublicBrandingSerializer,
+        parameters=[
+            OpenApiParameter(
+                "slug",
+                str,
+                required=False,
+                description="Respaldo para desarrollo: se usa solo si el host no tiene dominio registrado.",
+            )
+        ],
+        tags=["Marca"],
+    )
     def get(self, request):
-        org = Organization.objects.filter(activo=True).order_by("id").first()
-        if not org:
-            org = Organization.objects.create()
+        org = _resolver_organizacion_publica(request)
+        if org is None:
+            raise NotFound("No existe una organización para este dominio.")
         serializer = PublicBrandingSerializer(org, context={"request": request})
         return Response(serializer.data)
 
 
-class OrganizationConfigView(APIView):
+class OrganizationConfigView(OrgScopedAPIView):
     parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_permissions(self):
         if self.request.method in ("GET", "HEAD", "OPTIONS"):
-            return [IsAuthenticated(), require_permission("core:marca:ver")()]
-        return [IsAuthenticated(), require_permission("core:marca:editar")()]
+            return [
+                IsAuthenticated(),
+                HasActiveOrganization(),
+                require_permission("core:marca:ver")(),
+            ]
+        return [
+            IsAuthenticated(),
+            HasActiveOrganization(),
+            require_permission("core:marca:editar")(),
+        ]
 
     def _get_org(self, request) -> Organization:
-        if request.user.organizacion_id:
-            return request.user.organizacion
-        org = Organization.objects.filter(activo=True).order_by("id").first()
-        return org or Organization.objects.create()
+        if not request.user.organizacion_id:
+            raise PermissionDenied("Tu cuenta no está asociada a una organización.")
+        org = request.user.organizacion
+        if not org or not org.activo:
+            raise PermissionDenied(
+                "Tu organización se encuentra suspendida. Contacta al administrador de la plataforma."
+            )
+        return org
 
     @extend_schema(responses=OrganizationSerializer, tags=["Marca"])
     def get(self, request):
@@ -203,6 +251,26 @@ class LoginView(APIView):
                 status=status.HTTP_401_UNAUTHORIZED,
             )
 
+        if user.organizacion_id and not user.organizacion.activo:
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_ORG_SUSPENDED",
+                usuario=user,
+                organizacion=user.organizacion,
+                exito=False,
+                detalle={"motivo": "organizacion_suspendida"},
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Tu organización se encuentra suspendida. "
+                        "Contacta al administrador de la plataforma."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         # Verificar 2FA si tiene dispositivo TOTP confirmado
         totp_device = TOTPDevice.objects.filter(user=user, confirmed=True).first()
         if totp_device:
@@ -229,7 +297,7 @@ class LoginView(APIView):
         user.last_login = now
         user.save(update_fields=["intentos_fallidos_login", "bloqueado_hasta", "last_login"])
 
-        refresh = RefreshToken.for_user(user)
+        refresh = emitir_refresh_token(user)
         registrar_evento_seguridad(
             request,
             evento="LOGIN_OK",
@@ -260,11 +328,34 @@ class RefreshTokenView(APIView):
         serializer.is_valid(raise_exception=True)
         try:
             old_refresh = RefreshToken(serializer.validated_data["refresh"])
-            user = User.objects.filter(id=old_refresh["user_id"], is_active=True).first()
+            user = (
+                User.objects.select_related("organizacion")
+                .filter(id=old_refresh["user_id"], is_active=True)
+                .first()
+            )
             if not user:
                 return Response({"detail": "Sesión inválida."}, status=status.HTTP_401_UNAUTHORIZED)
+            if user.organizacion_id and not user.organizacion.activo:
+                registrar_evento_seguridad(
+                    request,
+                    evento="REFRESH_ORG_SUSPENDED",
+                    usuario=user,
+                    organizacion=user.organizacion,
+                    exito=False,
+                )
+                return Response(
+                    {
+                        "detail": (
+                            "Tu organización se encuentra suspendida. "
+                            "Contacta al administrador de la plataforma."
+                        )
+                    },
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if old_refresh.get("org_id") != user.organizacion_id:
+                return Response({"detail": "Sesión inválida."}, status=status.HTTP_401_UNAUTHORIZED)
             old_refresh.blacklist()
-            new_refresh = RefreshToken.for_user(user)
+            new_refresh = emitir_refresh_token(user)
             return Response(
                 {"access": str(new_refresh.access_token), "refresh": str(new_refresh)}
             )
@@ -343,7 +434,8 @@ class ChangePasswordView(APIView):
             )
         user.set_password(serializer.validated_data["password_nuevo"])
         user.ultimo_cambio_password = timezone.now()
-        user.save(update_fields=["password", "ultimo_cambio_password"])
+        user.debe_cambiar_password = False
+        user.save(update_fields=["password", "ultimo_cambio_password", "debe_cambiar_password"])
         _revoke_all_user_tokens(user)
         registrar_evento_seguridad(request, evento="PASSWORD_CHANGED", usuario=user)
         return Response({"detail": "Contraseña actualizada. Por seguridad se cerraron las demás sesiones."})
@@ -408,6 +500,11 @@ class TwoFADisableView(APIView):
 
     @extend_schema(request=TwoFACodeSerializer, responses={200: None}, tags=["Seguridad 2FA"])
     def post(self, request):
+        if request.user.es_admin_plataforma:
+            return Response(
+                {"detail": "El administrador de plataforma no puede desactivar el 2FA.", "errors": {}},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         serializer = TwoFACodeSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         device = TOTPDevice.objects.filter(user=request.user, confirmed=True).first()
@@ -429,10 +526,13 @@ class PermissionCatalogView(APIView):
     @extend_schema(responses=PermissionCodeSerializer(many=True), tags=["Roles y Permisos"])
     def get(self, request):
         qs = PermissionCode.objects.all()
+        if not request.user.es_admin_plataforma:
+            qs = [p for p in qs if not is_platform_only_permission(p.codigo)]
         return Response(PermissionCodeSerializer(qs, many=True).data)
 
 
-class RoleViewSet(viewsets.ModelViewSet):
+class RoleViewSet(OrgScopedModelViewSet):
+    org_model = Role
     serializer_class = RoleSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -445,16 +545,15 @@ class RoleViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Role.objects.none()
         return (
-            Role.objects.filter(organizacion_id=self.request.user.organizacion_id)
+            super()
+            .get_queryset()
             .prefetch_related("permisos")
             .annotate(usuarios_count=Count("usuarios"))
         )
 
     def perform_create(self, serializer):
-        role = serializer.save(organizacion=self.request.user.organizacion)
+        role = serializer.save(organizacion=self.get_organizacion())
         registrar_evento_seguridad(
             self.request, evento="ROLE_CREATED", detalle={"rol_id": role.id, "nombre": role.nombre}
         )
@@ -485,7 +584,8 @@ class RoleViewSet(viewsets.ModelViewSet):
         return response
 
 
-class DepartmentViewSet(viewsets.ModelViewSet):
+class DepartmentViewSet(OrgScopedModelViewSet):
+    org_model = Department
     serializer_class = DepartmentSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -498,21 +598,15 @@ class DepartmentViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Department.objects.none()
-        qs = Department.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).annotate(usuarios_count=Count("usuarios"))
+        qs = super().get_queryset().annotate(usuarios_count=Count("usuarios"))
         search = self.request.query_params.get("search", "").strip()
         if search:
             qs = qs.filter(Q(nombre__icontains=search) | Q(descripcion__icontains=search))
         return qs
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
-
-class UserViewSet(viewsets.ModelViewSet):
+class UserViewSet(OrgScopedModelViewSet):
+    org_model = User
     serializer_class = UserSerializer
     parser_classes = [MultiPartParser, FormParser, JSONParser]
     permission_classes = [IsAuthenticated, HasPermissionCode]
@@ -527,10 +621,9 @@ class UserViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return User.objects.none()
         qs = (
-            User.objects.filter(organizacion_id=self.request.user.organizacion_id)
+            super()
+            .get_queryset()
             .select_related("rol", "organizacion")
             .prefetch_related("departamentos")
         )
@@ -546,7 +639,7 @@ class UserViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        user = serializer.save(organizacion=self.request.user.organizacion)
+        user = serializer.save(organizacion=self.get_organizacion())
         registrar_evento_seguridad(
             self.request,
             evento="USER_CREATED",
@@ -605,16 +698,13 @@ class UserViewSet(viewsets.ModelViewSet):
         return Response({"detail": "Usuario desbloqueado correctamente."})
 
 
-class SecurityAuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+class SecurityAuditLogViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = SecurityAuditLog
     serializer_class = SecurityAuditLogSerializer
     permission_classes = [IsAuthenticated, require_permission("core:auditoria:ver")]
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return SecurityAuditLog.objects.none()
-        qs = SecurityAuditLog.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("usuario")
+        qs = super().get_queryset().select_related("usuario")
         evento = self.request.query_params.get("evento", "").strip()
         if evento:
             qs = qs.filter(evento=evento)
