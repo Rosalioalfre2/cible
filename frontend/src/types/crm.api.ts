@@ -2497,6 +2497,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/importacion/datos/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importacion_datos_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inbox/acd-rules/": {
         parameters: {
             query?: never;
@@ -2800,22 +2816,6 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["inbox_sla_policies_partial_update"];
-        trace?: never;
-    };
-    "/api/importacion/datos/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["importacion_datos_create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/api/social/comentarios/": {
@@ -12501,6 +12501,32 @@ export interface operations {
             };
         };
     };
+    importacion_datos_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportarDatosRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ImportarDatosRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     inbox_acd_rules_list: {
         parameters: {
             query?: {
@@ -13455,32 +13481,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SLAPolicy"];
-                };
-            };
-        };
-    };
-    importacion_datos_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "multipart/form-data": components["schemas"]["ImportarDatosRequest"];
-                "application/x-www-form-urlencoded": components["schemas"]["ImportarDatosRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
         };

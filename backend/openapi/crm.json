@@ -6770,6 +6770,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedAIUsageLogList'
           description: ''
+  /api/importacion/datos/:
+    post:
+      operationId: importacion_datos_create
+      tags:
+      - importacion
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportarDatosRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ImportarDatosRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/inbox/acd-rules/:
     get:
       operationId: inbox_acd_rules_list
@@ -7767,29 +7790,6 @@ paths:
       responses:
         '204':
           description: No response body
-  /api/importacion/datos/:
-    post:
-      operationId: importacion_datos_create
-      tags:
-      - importacion
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ImportarDatosRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ImportarDatosRequest'
-      security:
-      - jwtAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: object
-                additionalProperties: {}
-          description: ''
   /api/social/comentarios/:
     get:
       operationId: social_comentarios_list
