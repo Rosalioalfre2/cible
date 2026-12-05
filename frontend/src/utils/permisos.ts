@@ -122,4 +122,18 @@ export const PERMISOS = {
       generar: "ia:reporte:generar",
     },
   },
+  plataforma: {
+    organizacion: {
+      ver: "plataforma:organizacion:ver",
+      gestionar: "plataforma:organizacion:gestionar",
+    },
+  },
 } as const;
+
+/**
+ * Solo el administrador de plataforma tiene permisos `plataforma:*` en su lista de permisos.
+ * No usar `hasPermission`: un superusuario de organización devuelve `true` para cualquier código.
+ */
+export function esAdminPlataforma(permisos?: readonly string[] | null): boolean {
+  return !!permisos?.includes(PERMISOS.plataforma.organizacion.ver);
+}

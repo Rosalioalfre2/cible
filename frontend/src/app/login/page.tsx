@@ -10,19 +10,22 @@ import {
   CircularProgress,
   IconButton,
   Paper,
+  Skeleton,
   TextField,
   Tooltip,
   Typography,
 } from "@mui/material";
 import { Lock, Moon, ShieldCheck, Sun } from "lucide-react";
 import { apiClient } from "@/lib/api";
+import { useMarcaPublica } from "@/lib/marca";
 import { useAuthStore } from "@/store/useAuthStore";
 import { parseApiError } from "@/utils/apiError";
-import { notifySuccess } from "@/utils/notify";
+import { notifySuccess, notifyWarning } from "@/utils/notify";
 
 export default function LoginPage() {
   const router = useRouter();
   const branding = useAuthStore((s) => s.branding);
+  const { isPending: marcaCargando } = useMarcaPublica();
   const themeMode = useAuthStore((s) => s.themeMode);
   const toggleTheme = useAuthStore((s) => s.toggleTheme);
   const setSession = useAuthStore((s) => s.setSession);
@@ -62,6 +65,11 @@ export default function LoginPage() {
       if (data.access && data.refresh && data.user) {
         setSession(data.access, data.refresh, data.user);
         notifySuccess(`Bienvenido, ${data.user.nombre_completo || data.user.email}`);
+        if (data.user.debe_cambiar_password) {
+          notifyWarning("Tu contraseña es temporal: debes cambiarla para continuar.");
+          router.replace("/seguridad");
+          return;
+        }
         router.replace("/");
       }
     } catch (err) {
@@ -103,27 +111,37 @@ export default function LoginPage() {
         }}
       >
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", mb: 3, textAlign: "center" }}>
-          {logoSrc ? (
-            <Box
-              component="img"
-              src={logoSrc}
-              alt={branding?.nombre || "Logo"}
-              sx={{ height: 54, maxWidth: 220, objectFit: "contain", mb: 1.5 }}
-            />
+          {marcaCargando && !branding ? (
+            <>
+              <Skeleton variant="rounded" width={52} height={52} sx={{ mb: 1.5 }} />
+              <Skeleton variant="text" width={200} height={36} />
+              <Skeleton variant="text" width={260} />
+            </>
           ) : (
-            <Avatar
-              variant="rounded"
-              sx={{ bgcolor: "primary.main", width: 52, height: 52, mb: 1.5, fontWeight: 800, fontSize: 20 }}
-            >
-              {(branding?.nombre_corto || "CR").slice(0, 2).toUpperCase()}
-            </Avatar>
+            <>
+              {logoSrc ? (
+                <Box
+                  component="img"
+                  src={logoSrc}
+                  alt={branding?.nombre || "Logo"}
+                  sx={{ height: 54, maxWidth: 220, objectFit: "contain", mb: 1.5 }}
+                />
+              ) : (
+                <Avatar
+                  variant="rounded"
+                  sx={{ bgcolor: "primary.main", width: 52, height: 52, mb: 1.5, fontWeight: 800, fontSize: 20 }}
+                >
+                  {(branding?.nombre_corto || "CR").slice(0, 2).toUpperCase()}
+                </Avatar>
+              )}
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>
+                {branding?.nombre || "CRM Comunicación"}
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+                {branding?.eslogan || "Plataforma de Comunicación y Gestión de Redes Sociales"}
+              </Typography>
+            </>
           )}
-          <Typography variant="h5" sx={{ fontWeight: 800 }}>
-            {branding?.nombre || "CRM Comunicación"}
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            {branding?.eslogan || "Plataforma de Comunicación y Gestión de Redes Sociales"}
-          </Typography>
         </Box>
 
         {errorMsg && (

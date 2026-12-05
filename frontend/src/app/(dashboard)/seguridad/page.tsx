@@ -124,6 +124,12 @@ export default function SeguridadPersonalPage() {
 
   return (
     <Box sx={{ maxWidth: 1020, mx: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
+      {user?.debe_cambiar_password && (
+        <Alert severity="warning">
+          Tu contraseña es temporal. Cámbiala en «Cambiar contraseña»: hasta entonces no podrás usar el resto de la
+          aplicación.
+        </Alert>
+      )}
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
         <Lock size={24} />
         <Box>

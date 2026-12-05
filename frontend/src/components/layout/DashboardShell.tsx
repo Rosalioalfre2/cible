@@ -47,10 +47,13 @@ import {
   Sun,
   Users,
   Workflow,
+  Globe,
 } from "lucide-react";
+import { SoporteBanner } from "@/features/plataforma/components/SoporteBanner";
 import { apiClient } from "@/lib/api";
+import { useMarcaPublica } from "@/lib/marca";
 import { useAuthStore } from "@/store/useAuthStore";
-import { PERMISOS } from "@/utils/permisos";
+import { esAdminPlataforma, PERMISOS } from "@/utils/permisos";
 import { notifySuccess } from "@/utils/notify";
 import { CommandPalette } from "./CommandPalette";
 
@@ -72,6 +75,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const setUser = useAuthStore((s) => s.setUser);
   const clearSession = useAuthStore((s) => s.clearSession);
   const hasPermission = useAuthStore((s) => s.hasPermission);
+  const { isPending: marcaCargando } = useMarcaPublica();
 
   useEffect(() => {
     if (!hydrated) return;
@@ -151,41 +155,61 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         { label: "Respaldos", href: "/seguridad/respaldos", icon: HardDrive, perm: PERMISOS.core.respaldo.ver, soon: false },
       ],
     },
+    {
+      title: "Plataforma",
+      items: [
+        { label: "Organizaciones", href: "/plataforma", icon: Globe, perm: PERMISOS.plataforma.organizacion.ver, soon: false },
+      ],
+    },
   ];
+
+  const esPlataforma = esAdminPlataforma(user?.permisos);
 
   const drawerContent = (
     <Box sx={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <Box sx={{ p: 2, display: "flex", alignItems: "center", gap: 1.5 }}>
-        {logoSrc ? (
-          <Box
-            component="img"
-            src={logoSrc}
-            alt={branding?.nombre || "Logo"}
-            sx={{ height: 36, maxWidth: 160, objectFit: "contain" }}
-          />
+        {marcaCargando && !branding ? (
+          <>
+            <Skeleton variant="rounded" width={36} height={36} />
+            <Skeleton variant="text" width={120} />
+          </>
         ) : (
-          <Avatar
-            variant="rounded"
-            sx={{ bgcolor: "primary.main", width: 36, height: 36, fontWeight: 800, fontSize: 15 }}
-          >
-            {(branding?.nombre_corto || "CR").slice(0, 2).toUpperCase()}
-          </Avatar>
+          <>
+            {logoSrc ? (
+              <Box
+                component="img"
+                src={logoSrc}
+                alt={branding?.nombre || "Logo"}
+                sx={{ height: 36, maxWidth: 160, objectFit: "contain" }}
+              />
+            ) : (
+              <Avatar
+                variant="rounded"
+                sx={{ bgcolor: "primary.main", width: 36, height: 36, fontWeight: 800, fontSize: 15 }}
+              >
+                {(branding?.nombre_corto || "CR").slice(0, 2).toUpperCase()}
+              </Avatar>
+            )}
+            <Box sx={{ minWidth: 0 }}>
+              <Typography variant="subtitle2" noWrap sx={{ fontWeight: 750 }}>
+                {branding?.nombre_corto || branding?.nombre || "Cible"}
+              </Typography>
+              <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
+                Comunicación & Redes
+              </Typography>
+            </Box>
+          </>
         )}
-        <Box sx={{ minWidth: 0 }}>
-          <Typography variant="subtitle2" noWrap sx={{ fontWeight: 750 }}>
-            {branding?.nombre_corto || branding?.nombre || "Cible"}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap sx={{ display: "block" }}>
-            Comunicación & Redes
-          </Typography>
-        </Box>
       </Box>
 
       <Divider />
 
       <Box sx={{ flex: 1, overflowY: "auto", px: 1.25, py: 1.5 }}>
         {navGroups.map((group) => {
-          const visible = group.items.filter((i) => !i.perm || hasPermission(i.perm));
+          // Los permisos plataforma:* solo existen en el administrador de plataforma; hasPermission da true a cualquier superusuario.
+          const visible = group.items.filter((i) =>
+            i.perm === PERMISOS.plataforma.organizacion.ver ? esPlataforma : !i.perm || hasPermission(i.perm),
+          );
           if (visible.length === 0) return null;
           return (
             <Box key={group.title} sx={{ mb: 2 }}>
@@ -345,6 +369,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           mt: 8,
         }}
       >
+        <SoporteBanner />
         {children}
       </Box>
 

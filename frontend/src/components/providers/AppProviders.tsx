@@ -6,8 +6,9 @@ import { CssBaseline, ThemeProvider, createTheme } from "@mui/material";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
-import { apiClient } from "@/lib/api";
+import { useMarcaPublica } from "@/lib/marca";
 import { useAuthStore } from "@/store/useAuthStore";
+import { notifyError } from "@/utils/notify";
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -25,21 +26,6 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   const themeMode = useAuthStore((s) => s.themeMode);
   const branding = useAuthStore((s) => s.branding);
-  const setBranding = useAuthStore((s) => s.setBranding);
-
-  // Cargar branding público al iniciar para que Login y Dashboard muestren logo/colores de BD
-  useEffect(() => {
-    let active = true;
-    apiClient
-      .GET("/api/core/branding/")
-      .then(({ data }) => {
-        if (active && data) setBranding(data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [setBranding]);
 
   // Actualizar título y favicon dinámicamente según configuración de marca
   useEffect(() => {
@@ -99,6 +85,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
         <NuqsAdapter>
           <ThemeProvider theme={theme}>
             <CssBaseline />
+            <SincronizarMarca />
             {children}
             <Toaster position="top-right" richColors theme={themeMode} />
           </ThemeProvider>
@@ -106,4 +93,23 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
       </QueryClientProvider>
     </AppRouterCacheProvider>
   );
+}
+
+// Guarda en el store la marca de la organización del dominio actual y avisa si no se pudo cargar.
+function SincronizarMarca() {
+  const { data, error } = useMarcaPublica();
+  const setBranding = useAuthStore((s) => s.setBranding);
+
+  useEffect(() => {
+    if (data) setBranding(data);
+  }, [data, setBranding]);
+
+  useEffect(() => {
+    if (error) {
+      setBranding(null);
+      notifyError(error, "No se pudo cargar la marca de la organización.");
+    }
+  }, [error, setBranding]);
+
+  return null;
 }
