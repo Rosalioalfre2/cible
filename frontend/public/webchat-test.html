@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>WebChat – prueba</title>
+<style>
+  body{font:14px system-ui;max-width:520px;margin:20px auto;padding:0 12px}
+  label{display:block;margin:6px 0 2px;font-size:12px;color:#555}
+  input{width:100%;box-sizing:border-box;padding:6px}
+  #log{height:340px;overflow:auto;border:1px solid #ccc;border-radius:6px;margin:12px 0;padding:8px;background:#fafafa}
+  .m{margin:4px 0;padding:6px 10px;border-radius:10px;max-width:80%;white-space:pre-wrap}
+  .in{background:#dcf1ff;margin-left:auto}   /* cliente (entrante) */
+  .out{background:#eee}                      /* agente / bot (saliente) */
+  .bot{background:#e6f7e6}
+  form{display:flex;gap:6px} form input{flex:1}
+</style>
+</head>
+<body>
+<h3>WebChat – prueba</h3>
+<label>API base</label><input id="api" value="http://localhost:8000">
+<label>webhook_public_token del canal</label><input id="tok" placeholder="token del canal WebChat">
+<label>Nombre</label><input id="nom" value="Visitante prueba">
+<label>session_id</label><input id="sid">
+<div id="log"></div>
+<form id="f"><input id="txt" placeholder="Escribe un mensaje…" autocomplete="off"><button>Enviar</button></form>
+<script>
+const $ = id => document.getElementById(id);
+$('sid').value = localStorage.wcSid ||= 'web-' + Math.random().toString(36).slice(2, 10);
+$('sid').onchange = () => { localStorage.wcSid = $('sid').value; $('log').innerHTML = ''; seen.clear(); };
+const q = new URLSearchParams(location.search);
+if (q.get('api')) $('api').value = q.get('api');
+if (q.get('token')) localStorage.wcTok = q.get('token');
+$('tok').value = localStorage.wcTok || ''; $('tok').onchange = () => localStorage.wcTok = $('tok').value;
+const seen = new Set();
+const url = p => `${$('api').value}/api/channels/webhooks/webchat/${$('tok').value.trim()}/${p}/`;
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const contenido = $('txt').value.trim(); if (!contenido) return;
+  const r = await fetch(url('mensaje'), {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({session_id:$('sid').value, nombre:$('nom').value, contenido})});
+  if (!r.ok) return alert(r.status + ' ' + await r.text());
+  $('txt').value = ''; poll();
+};
+
+async function poll() {
+  if (!$('tok').value.trim()) return;
+  try {
+    const r = await fetch(url('mensajes') + '?session_id=' + encodeURIComponent($('sid').value));
+    if (!r.ok) return;
+    for (const m of (await r.json()).mensajes) {
+      if (seen.has(m.id)) continue; seen.add(m.id);
+      const d = document.createElement('div');
+      d.className = 'm ' + (m.direccion === 'entrante' ? 'in' : m.es_bot ? 'out bot' : 'out');
+      d.textContent = m.contenido; $('log').append(d); $('log').scrollTop = 1e9;
+    }
+  } catch (_) {}
+}
+setInterval(poll, 3000);
+</script>
+</body>
+</html>
