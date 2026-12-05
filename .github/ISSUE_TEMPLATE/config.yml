@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Reportar una vulnerabilidad
+    url: https://github.com/Rosalioalfre2/cible/security/advisories/new
+    about: No uses un issue público para temas de seguridad.

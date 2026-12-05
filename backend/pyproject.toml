@@ -1,0 +1,47 @@
+[project]
+name = "cible-backend"
+version = "0.1.0"
+description = "Backend de Cible: CRM omnicanal de código abierto para organizaciones"
+license = "AGPL-3.0-or-later"
+readme = "../README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "Django>=6.1.4,<6.2",
+    "djangorestframework>=3.18.3",
+    "djangorestframework-simplejwt>=5.5.0",
+    "drf-spectacular>=0.30.0",
+    "django-cors-headers>=4.9.0",
+    "django-simple-history>=3.13.0",
+    "django-otp>=1.7.6",
+    "qrcode>=8.0",
+    "psycopg[binary]>=3.3.9",
+    "procrastinate>=3.12.0",
+    "uvicorn[standard]>=0.55.0",
+    "whitenoise>=6.12.0",
+    "cryptography>=51.0.1",
+    "httpx>=0.29.0",
+    "pillow>=12.0.0",
+    "python-dotenv>=1.2.0",
+    "openpyxl>=3.1.5",
+    "pgvector>=0.5.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.0",
+    "pytest-django>=4.11.0",
+    "ruff>=0.14.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py", "*_tests.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+exclude = ["**/migrations/**"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]

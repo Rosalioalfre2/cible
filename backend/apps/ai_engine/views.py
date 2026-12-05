@@ -1,0 +1,337 @@
+from django.db.models import Count
+from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
+from rest_framework import mixins, status, viewsets
+from rest_framework.decorators import action
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.channels.models import Channel
+from apps.core.audit import registrar_evento_seguridad
+from apps.core.permissions import HasPermissionCode, require_permission
+
+from . import reports, services
+from .adapters import AIError
+from .models import (
+    FUNCIONES_IA,
+    AIPrompt,
+    AIProviderConfig,
+    AIReport,
+    AITaskRoute,
+    AIUsageLog,
+    KnowledgeDocument,
+)
+from .serializers import (
+    AIPromptSerializer,
+    AIProviderConfigSerializer,
+    AIReportSerializer,
+    AITaskRouteSerializer,
+    AIUsageLogSerializer,
+    ArchivoIASerializer,
+    BuscarConocimientoSerializer,
+    GenerarReporteSerializer,
+    KnowledgeDocumentSerializer,
+    SimuladorEntradaSerializer,
+    SimuladorSalidaSerializer,
+)
+
+MAX_ARCHIVO = 25 * 1024 * 1024
+
+
+def _error_ia(exc: AIError) -> Response:
+    return Response({"detail": str(exc), "errors": {}}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+
+
+class OrgScopedViewSet(viewsets.ModelViewSet):
+    """Filtra por organización del usuario; subclases definen `modelo` y permisos."""
+
+    permission_classes = [IsAuthenticated, HasPermissionCode]
+    modelo = None
+    evento = ""
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return self.modelo.objects.none()
+        return self.modelo.objects.filter(organizacion_id=self.request.user.organizacion_id)
+
+    def _audit(self, accion, obj):
+        registrar_evento_seguridad(
+            self.request, evento=f"{self.evento}_{accion}", usuario=self.request.user,
+            organizacion=self.request.user.organizacion,
+            detalle={"id": obj.pk, "nombre": str(obj)[:80]},
+        )
+
+    def perform_create(self, serializer):
+        obj = serializer.save(organizacion=self.request.user.organizacion)
+        self._audit("CREATED", obj)
+
+    def perform_update(self, serializer):
+        self._audit("UPDATED", serializer.save())
+
+    def perform_destroy(self, instance):
+        self._audit("DELETED", instance)
+        instance.delete()
+
+
+def _mapa(ver, gestionar):
+    return {"list": ver, "retrieve": ver, "create": gestionar, "update": gestionar,
+            "partial_update": gestionar, "destroy": gestionar}
+
+
+class AIProviderViewSet(OrgScopedViewSet):
+    modelo = AIProviderConfig
+    evento = "AI_PROVIDER"
+    serializer_class = AIProviderConfigSerializer
+    permission_code_map = {**_mapa("ia:proveedor:ver", "ia:proveedor:gestionar"),
+                           "probar": "ia:proveedor:gestionar"}
+
+    @extend_schema(request=None, responses=SimuladorSalidaSerializer)
+    @action(detail=True, methods=["post"])
+    def probar(self, request, pk=None):
+        """Envía un mensaje corto con el primer modelo del proveedor (mock si no hay API key)."""
+        prov = self.get_object()
+        modelo = (prov.modelos or [""])[0]
+        if not modelo:
+            return Response({"detail": "Agrega al menos un modelo al proveedor.", "errors": {}},
+                            status=400)
+        ruta = AITaskRoute(organizacion=prov.organizacion, funcion="simulador", proveedor=prov,
+                           modelo=modelo, temperatura=0, max_tokens=64)
+        try:
+            out = services.ejecutar(
+                prov.organizacion, "simulador",
+                lambda ad, m, r: ad.chat([{"role": "user", "content": "Responde: OK"}], m,
+                                         temperatura=0, max_tokens=64),
+                usuario=request.user, ruta=ruta, clave="probar",
+            )
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response(_salida(out))
+
+
+class AITaskRouteViewSet(OrgScopedViewSet):
+    modelo = AITaskRoute
+    evento = "AI_ROUTE"
+    serializer_class = AITaskRouteSerializer
+    permission_code_map = _mapa("ia:proveedor:ver", "ia:proveedor:gestionar")
+
+    def get_queryset(self):
+        return super().get_queryset().select_related("proveedor", "fallback_proveedor")
+
+
+class AIPromptViewSet(OrgScopedViewSet):
+    modelo = AIPrompt
+    evento = "AI_PROMPT"
+    serializer_class = AIPromptSerializer
+    permission_code_map = _mapa("ia:proveedor:ver", "ia:proveedor:gestionar")
+
+
+class AIUsageViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    serializer_class = AIUsageLogSerializer
+    permission_classes = [IsAuthenticated, require_permission("ia:proveedor:ver")]
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return AIUsageLog.objects.none()
+        qs = AIUsageLog.objects.filter(
+            organizacion_id=self.request.user.organizacion_id
+        ).select_related("proveedor")
+        p = self.request.query_params
+        if p.get("funcion"):
+            qs = qs.filter(funcion=p["funcion"])
+        if p.get("proveedor"):
+            qs = qs.filter(proveedor_id=p["proveedor"])
+        return qs
+
+
+class KnowledgeDocumentViewSet(OrgScopedViewSet):
+    modelo = KnowledgeDocument
+    evento = "AI_KNOWLEDGE"
+    serializer_class = KnowledgeDocumentSerializer
+    permission_code_map = {**_mapa("ia:conocimiento:ver", "ia:conocimiento:gestionar"),
+                           "reindexar": "ia:conocimiento:gestionar",
+                           "buscar": "ia:conocimiento:ver"}
+
+    def get_queryset(self):
+        return super().get_queryset().annotate(fragmentos_count=Count("fragmentos"))
+
+    def _indexar(self, doc):
+        try:
+            services.indexar_documento(doc, usuario=self.request.user)
+        except AIError:
+            pass  # el estado 'error' y el mensaje quedan en el documento
+
+    def perform_create(self, serializer):
+        doc = serializer.save(organizacion=self.request.user.organizacion,
+                              creado_por=self.request.user)
+        self._audit("CREATED", doc)
+        self._indexar(doc)
+
+    def perform_update(self, serializer):
+        doc = serializer.save()
+        self._audit("UPDATED", doc)
+        if "contenido" in serializer.validated_data:
+            self._indexar(doc)
+
+    @extend_schema(request=None, responses=KnowledgeDocumentSerializer)
+    @action(detail=True, methods=["post"])
+    def reindexar(self, request, pk=None):
+        doc = self.get_object()
+        self._indexar(doc)
+        doc.refresh_from_db()
+        return Response(self.get_serializer(self.get_queryset().get(pk=doc.pk)).data)
+
+    @extend_schema(request=BuscarConocimientoSerializer, responses={200: dict})
+    @action(detail=False, methods=["post"])
+    def buscar(self, request):
+        s = BuscarConocimientoSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            res = services.buscar_conocimiento(request.user.organizacion, s.validated_data["consulta"],
+                                               s.validated_data["k"], usuario=request.user)
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response({"resultados": res})
+
+
+def _salida(out) -> dict:
+    return {
+        "respuesta": out.resultado.texto, "proveedor": out.proveedor.nombre, "modelo": out.modelo,
+        "tokens_entrada": out.resultado.tokens_in, "tokens_salida": out.resultado.tokens_out,
+        "costo_usd": str(out.costo_usd), "mock": out.resultado.mock,
+        "fallback_usado": out.fallback_usado,
+    }
+
+
+class SimuladorView(APIView):
+    permission_classes = [IsAuthenticated, require_permission("ia:proveedor:gestionar")]
+
+    @extend_schema(request=SimuladorEntradaSerializer, responses=SimuladorSalidaSerializer)
+    def post(self, request):
+        s = SimuladorEntradaSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        org = request.user.organizacion
+        try:
+            system = (services.render_prompt(org, d["prompt_clave"], **d.get("variables", {}))
+                      if d.get("prompt_clave") else "")
+            ruta = None
+            if d.get("proveedor"):
+                prov = AIProviderConfig.objects.filter(organizacion=org, pk=d["proveedor"]).first()
+                if not prov or not d.get("modelo"):
+                    return Response({"detail": "Proveedor o modelo no válido.", "errors": {}},
+                                    status=400)
+                ruta = AITaskRoute(organizacion=org, funcion=d["funcion"], proveedor=prov,
+                                   modelo=d["modelo"])
+            out = services.ejecutar(
+                org, d["funcion"],
+                lambda ad, m, r: ad.chat([{"role": "user", "content": d["mensaje"]}], m,
+                                         system=system, temperatura=r.temperatura,
+                                         max_tokens=r.max_tokens),
+                usuario=request.user, ruta=ruta, clave="simulador",
+            )
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response(_salida(out))
+
+
+class _ArchivoView(APIView):
+    parser_classes = [MultiPartParser, FormParser]
+    permission_classes = [IsAuthenticated, require_permission("ia:proveedor:gestionar")]
+
+    def _leer(self, request):
+        s = ArchivoIASerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        f = s.validated_data["archivo"]
+        if f.size > MAX_ARCHIVO:
+            return None, Response({"detail": "El archivo supera 25 MB.", "errors": {}}, status=400)
+        return f, None
+
+
+class TranscribirView(_ArchivoView):
+    @extend_schema(request=ArchivoIASerializer, responses=SimuladorSalidaSerializer)
+    def post(self, request):
+        f, err = self._leer(request)
+        if err:
+            return err
+        try:
+            out = services.transcribir(request.user.organizacion, f.read(), f.name,
+                                       usuario=request.user)
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response(_salida(out))
+
+
+class OcrView(_ArchivoView):
+    @extend_schema(request=ArchivoIASerializer, responses=SimuladorSalidaSerializer)
+    def post(self, request):
+        f, err = self._leer(request)
+        if err:
+            return err
+        mime = f.content_type or "image/png"
+        if not mime.startswith("image/"):
+            return Response({"detail": "El OCR solo acepta imágenes.", "errors": {}}, status=400)
+        try:
+            out = services.ocr(request.user.organizacion, f.read(), mime, usuario=request.user)
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response(_salida(out))
+
+
+class ConsumoView(APIView):
+    permission_classes = [IsAuthenticated, require_permission("ia:proveedor:ver")]
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        provs = AIProviderConfig.objects.filter(organizacion_id=request.user.organizacion_id)
+        return Response({"proveedores": [services.estado_consumo(p) for p in provs]})
+
+
+class FuncionesView(APIView):
+    permission_classes = [IsAuthenticated, require_permission("ia:proveedor:ver")]
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        return Response({
+            "funciones": [{"clave": c, "nombre": n} for c, n in FUNCIONES_IA],
+            "tipos_proveedor": [{"clave": c, "nombre": n} for c, n in AIProviderConfig.Tipo.choices],
+        })
+
+
+class AIReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+    """Reportes semanales de IA (solo lectura) + generación bajo demanda."""
+
+    serializer_class = AIReportSerializer
+    permission_classes = [IsAuthenticated, HasPermissionCode]
+    permission_code_map = {"list": "reportes:tablero:ver", "retrieve": "reportes:tablero:ver",
+                           "generar": "ia:reporte:generar"}
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return AIReport.objects.none()
+        qs = AIReport.objects.filter(
+            organizacion_id=self.request.user.organizacion_id
+        ).select_related("canal")
+        p = self.request.query_params
+        if p.get("canal", "").isdigit():
+            qs = qs.filter(canal_id=p["canal"])
+        if p.get("alerta") == "true":
+            qs = qs.filter(alerta_sentimiento=True)
+        return qs
+
+    @extend_schema(request=GenerarReporteSerializer, responses=AIReportSerializer)
+    @action(detail=False, methods=["post"])
+    def generar(self, request):
+        s = GenerarReporteSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        canal = get_object_or_404(
+            Channel, pk=s.validated_data["canal"], organizacion_id=request.user.organizacion_id
+        )
+        desde, hasta = reports.semana_anterior()
+        desde, hasta = s.validated_data.get("desde", desde), s.validated_data.get("hasta", hasta)
+        if desde > hasta:
+            return Response({"detail": "La fecha inicial no puede ser posterior a la final.",
+                             "errors": {}}, status=400)
+        reporte = reports.generar_reporte(canal, desde, hasta)
+        return Response(AIReportSerializer(reporte).data)

@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run python -m pytest -q
+      - name: El contrato OpenAPI está al día
+        run: |
+          uv run python manage.py spectacular --file openapi/crm.json
+          git diff --exit-code openapi/crm.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: Los tipos de la API están al día
+        run: |
+          bun run tipos:crm
+          git diff --exit-code src/types/crm.api.ts
+      - run: bun run typecheck
+      - run: bun run lint
+      - run: bun run check:permisos
+      - run: bun run build

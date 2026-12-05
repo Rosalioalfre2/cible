@@ -1,0 +1,118 @@
+# PRODUCCIÓN (descarga las imágenes publicadas, sin compilar; fija CIBLE_VERSION, p. ej. v0.1.0):
+#   docker compose -f docker-compose.yml pull
+#   docker compose -f docker-compose.yml up -d
+# DESARROLLO (aplica docker-compose.override.yml automáticamente y compila el código local):
+#   docker compose up --build
+
+services:
+  postgres:
+    image: ${CIBLE_REGISTRY:-ghcr.io/rosalioalfre2}/cible-postgres:${CIBLE_VERSION:-latest}
+    build:
+      context: ./infra/postgres
+    container_name: crm-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-crm_comunicacion}
+      POSTGRES_USER: ${POSTGRES_USER:-crm_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD - ejecuta scripts/generar-env.sh}
+      BACKUP_CRON_ENABLED: ${BACKUP_CRON_ENABLED:-true}
+      BACKUP_CRON_SCHEDULE: ${BACKUP_CRON_SCHEDULE:-0 2 * * *}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      BACKUP_KEEP_MIN: ${BACKUP_KEEP_MIN:-7}
+      BACKUP_DIR: /backups
+      MEDIA_DIR: /media_data
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./infra/backup:/infra/backup:ro
+      - backups:/backups
+      - media_data:/media_data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-crm_user} -d ${POSTGRES_DB:-crm_comunicacion}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - crm-network
+
+  evolution:
+    # Versión fija: "latest" puede cambiar y romper la instalación.
+    image: evoapicloud/evolution-api:v2.3.8
+    container_name: crm-evolution
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_URL: http://evolution:8080
+      AUTHENTICATION_API_KEY: ${EVOLUTION_API_KEY:?Falta EVOLUTION_API_KEY - ejecuta scripts/generar-env.sh}
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://${POSTGRES_USER:-crm_user}:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD - ejecuta scripts/generar-env.sh}@postgres:5432/${POSTGRES_DB:-crm_comunicacion}?schema=evolution
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      DEL_INSTANCE: "false"
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks:
+      - crm-network
+
+  backend:
+    image: ${CIBLE_REGISTRY:-ghcr.io/rosalioalfre2}/cible-backend:${CIBLE_VERSION:-latest}
+    build:
+      context: ./backend
+      args:
+        APP_ENV: ${APP_ENV:-production}
+    container_name: crm-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      OUTBOUND_MODE: ${OUTBOUND_MODE:-live}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-crm_user}:${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD - ejecuta scripts/generar-env.sh}@postgres:5432/${POSTGRES_DB:-crm_comunicacion}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Falta DJANGO_SECRET_KEY - ejecuta scripts/generar-env.sh}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_CORS_ALLOWED_ORIGINS: ${DJANGO_CORS_ALLOWED_ORIGINS:-http://localhost:3000}
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:-}
+      EVOLUTION_API_URL: http://evolution:8080
+      EVOLUTION_WEBHOOK_BASE_URL: http://backend:8000
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY:?Falta EVOLUTION_API_KEY - ejecuta scripts/generar-env.sh}
+      BACKUP_DIR: ${BACKUP_DIR:-/backups}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+    volumes:
+      - media_data:/app/media
+      - backups:/backups:ro
+    networks:
+      - crm-network
+
+  frontend:
+    image: ${CIBLE_REGISTRY:-ghcr.io/rosalioalfre2}/cible-frontend:${CIBLE_VERSION:-latest}
+    build:
+      context: ./frontend
+      target: runner
+    container_name: crm-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      # Se lee al arrancar: la misma imagen sirve para cualquier dominio.
+      CIBLE_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    networks:
+      - crm-network
+
+networks:
+  crm-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  evolution_instances:
+  media_data:
+  backups:
