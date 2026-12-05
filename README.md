@@ -5,6 +5,10 @@
 ![Licencia: AGPL-3.0](https://img.shields.io/badge/licencia-AGPL--3.0-blue)
 ![Estado: alfa](https://img.shields.io/badge/estado-alfa-orange)
 
+![Bandeja omnicanal de Cible con una conversación abierta y la ficha del contacto](docs/capturas/bandeja.png)
+
+También hay tema claro: [ver la bandeja en tema claro](docs/capturas/bandeja-clara.png).
+
 > **Estado: alfa.** Cible funciona de punta a punta en pruebas, pero aún no se ha usado en producción. Lee la sección [Limitaciones y riesgos](#limitaciones-y-riesgos) antes de conectarlo a cuentas reales.
 
 ## Qué incluye
@@ -21,6 +25,17 @@
 | **Redes sociales** | Moderación de comentarios de Facebook e Instagram y calendario de publicaciones |
 | **Reportes** | SLA, tiempos de respuesta y satisfacción (CSAT) |
 | **Seguridad y operación** | Roles y permisos, 2FA, auditoría, credenciales cifradas, webhooks verificados, respaldo y restauración de PostgreSQL |
+
+## Capturas
+
+| | |
+|---|---|
+| **Tablero de seguimiento**<br>![Tablero Kanban de casos](docs/capturas/seguimiento.png) | **Contactos 360°**<br>![Directorio de contactos](docs/capturas/contactos.png) |
+| **Flujos automáticos**<br>![Constructor visual de flujos](docs/capturas/flujos.png) | **Reportes**<br>![Gráficas de SLA y satisfacción](docs/capturas/reportes.png) |
+| **Centro de IA**<br>![Rutas de IA por función](docs/capturas/centro-ia.png) | **Canales**<br>![Configuración de canales](docs/capturas/canales.png) |
+| **Campañas**<br>![Listado de campañas](docs/capturas/campanas.png) | |
+
+*Capturas con datos de demostración ficticios.*
 
 ## Arquitectura
 
