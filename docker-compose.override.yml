@@ -1,0 +1,29 @@
+# Aplicado automáticamente en desarrollo local cuando COMPOSE_FILE no está definido.
+services:
+  postgres:
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  evolution:
+    ports:
+      - "${EVOLUTION_PORT:-8085}:8080"
+
+  backend:
+    environment:
+      APP_ENV: development
+      OUTBOUND_MODE: ${OUTBOUND_MODE:-captura}
+    volumes:
+      - ./backend:/app
+      - media_data:/app/media
+
+  frontend:
+    build:
+      context: ./frontend
+      target: dev
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next

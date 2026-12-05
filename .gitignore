@@ -1,0 +1,37 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+backend/staticfiles/
+backend/media/
+backend/.pytest_cache/
+backend/.ruff_cache/
+backend/db.sqlite3
+
+# Node / Bun / Next.js
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/.turbo/
+*.tsbuildinfo
+
+# Env & secrets
+.env
+.env.local
+backend/.env
+frontend/.env
+frontend/.env.local
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.log
+
+# Documentos HTML (plan, presentación, guía con contraseñas, resumen)
+documentos/
+
+# Generado por Next.js en desarrollo
+frontend/AGENTS.md
