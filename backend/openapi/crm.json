@@ -8,6 +8,7 @@ paths:
   /api/campanas/campanas/:
     get:
       operationId: campanas_campanas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -34,6 +35,7 @@ paths:
           description: ''
     post:
       operationId: campanas_campanas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - campanas
       requestBody:
@@ -60,6 +62,7 @@ paths:
   /api/campanas/campanas/{id}/:
     get:
       operationId: campanas_campanas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -80,6 +83,7 @@ paths:
           description: ''
     put:
       operationId: campanas_campanas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -112,6 +116,7 @@ paths:
           description: ''
     patch:
       operationId: campanas_campanas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -143,6 +148,7 @@ paths:
           description: ''
     delete:
       operationId: campanas_campanas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -160,6 +166,7 @@ paths:
   /api/campanas/campanas/{id}/cancelar/:
     post:
       operationId: campanas_campanas_cancelar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -193,6 +200,7 @@ paths:
   /api/campanas/campanas/{id}/lanzar/:
     post:
       operationId: campanas_campanas_lanzar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -226,6 +234,7 @@ paths:
   /api/campanas/campanas/{id}/pausar/:
     post:
       operationId: campanas_campanas_pausar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -259,6 +268,7 @@ paths:
   /api/campanas/campanas/{id}/programar/:
     post:
       operationId: campanas_campanas_programar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -334,6 +344,7 @@ paths:
   /api/campanas/csat/:
     get:
       operationId: campanas_csat_list
+      description: Mixin base para vistas y ViewSets que operan dentro de una organización.
       parameters:
       - name: page
         required: false
@@ -360,6 +371,7 @@ paths:
           description: ''
     post:
       operationId: campanas_csat_create
+      description: Mixin base para vistas y ViewSets que operan dentro de una organización.
       tags:
       - campanas
       requestBody:
@@ -426,6 +438,7 @@ paths:
   /api/campanas/plantillas/:
     get:
       operationId: campanas_plantillas_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -453,6 +466,7 @@ paths:
   /api/campanas/plantillas/{id}/:
     get:
       operationId: campanas_plantillas_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -474,6 +488,7 @@ paths:
   /api/campanas/plantillas/sincronizar/:
     post:
       operationId: campanas_plantillas_sincronizar_create
+      description: ReadOnlyModelViewSet base aislado por organización.
       tags:
       - campanas
       security:
@@ -488,6 +503,7 @@ paths:
   /api/campanas/reportes/csat/:
     get:
       operationId: campanas_reportes_csat_retrieve
+      description: APIView base que exige organización activa y vincula el contexto.
       parameters:
       - in: query
         name: desde
@@ -513,6 +529,7 @@ paths:
   /api/campanas/reportes/sla/:
     get:
       operationId: campanas_reportes_sla_retrieve
+      description: APIView base que exige organización activa y vincula el contexto.
       parameters:
       - in: query
         name: desde
@@ -538,6 +555,7 @@ paths:
   /api/campanas/reportes/tiempos-respuesta/:
     get:
       operationId: campanas_reportes_tiempos_respuesta_retrieve
+      description: APIView base que exige organización activa y vincula el contexto.
       parameters:
       - in: query
         name: desde
@@ -563,6 +581,7 @@ paths:
   /api/campanas/secuencias/:
     get:
       operationId: campanas_secuencias_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -589,6 +608,7 @@ paths:
           description: ''
     post:
       operationId: campanas_secuencias_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - campanas
       requestBody:
@@ -615,6 +635,7 @@ paths:
   /api/campanas/secuencias/{id}/:
     get:
       operationId: campanas_secuencias_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -635,6 +656,7 @@ paths:
           description: ''
     put:
       operationId: campanas_secuencias_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -667,6 +689,7 @@ paths:
           description: ''
     patch:
       operationId: campanas_secuencias_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -698,6 +721,7 @@ paths:
           description: ''
     delete:
       operationId: campanas_secuencias_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -715,6 +739,7 @@ paths:
   /api/campanas/secuencias/{id}/inscribir/:
     post:
       operationId: campanas_secuencias_inscribir_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -748,6 +773,7 @@ paths:
   /api/channels/canales/:
     get:
       operationId: channels_canales_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -774,6 +800,7 @@ paths:
           description: ''
     post:
       operationId: channels_canales_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - channels
       requestBody:
@@ -800,6 +827,7 @@ paths:
   /api/channels/canales/{id}/:
     get:
       operationId: channels_canales_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -820,6 +848,7 @@ paths:
           description: ''
     put:
       operationId: channels_canales_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -852,6 +881,7 @@ paths:
           description: ''
     patch:
       operationId: channels_canales_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -883,6 +913,7 @@ paths:
           description: ''
     delete:
       operationId: channels_canales_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -900,6 +931,7 @@ paths:
   /api/channels/canales/{id}/conectar-qr/:
     post:
       operationId: channels_canales_conectar_qr_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -921,6 +953,7 @@ paths:
   /api/channels/canales/{id}/desconectar/:
     post:
       operationId: channels_canales_desconectar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -943,6 +976,7 @@ paths:
   /api/channels/canales/{id}/estado-conexion/:
     get:
       operationId: channels_canales_estado_conexion_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -965,6 +999,7 @@ paths:
   /api/channels/canales/{id}/probar/:
     post:
       operationId: channels_canales_probar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -986,6 +1021,7 @@ paths:
   /api/channels/canales/{id}/registrar-webhook/:
     post:
       operationId: channels_canales_registrar_webhook_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -1007,6 +1043,7 @@ paths:
   /api/channels/canales/{id}/webhook-info/:
     get:
       operationId: channels_canales_webhook_info_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -1029,6 +1066,7 @@ paths:
   /api/channels/capturas/:
     get:
       operationId: channels_capturas_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -1056,6 +1094,7 @@ paths:
   /api/channels/capturas/{id}/:
     get:
       operationId: channels_capturas_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -1612,6 +1651,7 @@ paths:
   /api/channels/webhook-logs/:
     get:
       operationId: channels_webhook_logs_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -1639,6 +1679,7 @@ paths:
   /api/channels/webhook-logs/{id}/:
     get:
       operationId: channels_webhook_logs_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2007,6 +2048,7 @@ paths:
   /api/contacts/campos-dinamicos/:
     get:
       operationId: contacts_campos_dinamicos_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -2033,6 +2075,7 @@ paths:
           description: ''
     post:
       operationId: contacts_campos_dinamicos_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - contacts
       requestBody:
@@ -2059,6 +2102,7 @@ paths:
   /api/contacts/campos-dinamicos/{id}/:
     get:
       operationId: contacts_campos_dinamicos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2079,6 +2123,7 @@ paths:
           description: ''
     put:
       operationId: contacts_campos_dinamicos_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2111,6 +2156,7 @@ paths:
           description: ''
     patch:
       operationId: contacts_campos_dinamicos_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2142,6 +2188,7 @@ paths:
           description: ''
     delete:
       operationId: contacts_campos_dinamicos_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2159,6 +2206,7 @@ paths:
   /api/contacts/contactos/:
     get:
       operationId: contacts_contactos_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -2185,6 +2233,7 @@ paths:
           description: ''
     post:
       operationId: contacts_contactos_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - contacts
       requestBody:
@@ -2211,6 +2260,7 @@ paths:
   /api/contacts/contactos/{id}/:
     get:
       operationId: contacts_contactos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2231,6 +2281,7 @@ paths:
           description: ''
     put:
       operationId: contacts_contactos_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2263,6 +2314,7 @@ paths:
           description: ''
     patch:
       operationId: contacts_contactos_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2294,6 +2346,7 @@ paths:
           description: ''
     delete:
       operationId: contacts_contactos_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2311,6 +2364,7 @@ paths:
   /api/contacts/contactos/{id}/360/:
     get:
       operationId: contacts_contactos_360_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2332,6 +2386,7 @@ paths:
   /api/contacts/contactos/{id}/exportar-datos/:
     get:
       operationId: contacts_contactos_exportar_datos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: query
         name: formato
@@ -2367,6 +2422,7 @@ paths:
   /api/contacts/contactos/{id}/habeas-data/:
     get:
       operationId: contacts_contactos_habeas_data_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2399,6 +2455,7 @@ paths:
           description: ''
     post:
       operationId: contacts_contactos_habeas_data_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2444,6 +2501,7 @@ paths:
   /api/contacts/contactos/{id}/restaurar/:
     post:
       operationId: contacts_contactos_restaurar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2465,6 +2523,7 @@ paths:
   /api/contacts/contactos/exportar/:
     get:
       operationId: contacts_contactos_exportar_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: query
         name: formato
@@ -2490,6 +2549,7 @@ paths:
   /api/contacts/contactos/importar/:
     post:
       operationId: contacts_contactos_importar_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - Contactos - Import/Export
       requestBody:
@@ -2513,6 +2573,7 @@ paths:
   /api/contacts/contactos/plantilla-importacion/:
     get:
       operationId: contacts_contactos_plantilla_importacion_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: query
         name: formato
@@ -2537,6 +2598,7 @@ paths:
   /api/contacts/etiquetas/:
     get:
       operationId: contacts_etiquetas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -2563,6 +2625,7 @@ paths:
           description: ''
     post:
       operationId: contacts_etiquetas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - contacts
       requestBody:
@@ -2589,6 +2652,7 @@ paths:
   /api/contacts/etiquetas/{id}/:
     get:
       operationId: contacts_etiquetas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2609,6 +2673,7 @@ paths:
           description: ''
     put:
       operationId: contacts_etiquetas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2641,6 +2706,7 @@ paths:
           description: ''
     patch:
       operationId: contacts_etiquetas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2672,6 +2738,7 @@ paths:
           description: ''
     delete:
       operationId: contacts_etiquetas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2689,6 +2756,7 @@ paths:
   /api/contacts/organizaciones-aliadas/:
     get:
       operationId: contacts_organizaciones_aliadas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -2715,6 +2783,7 @@ paths:
           description: ''
     post:
       operationId: contacts_organizaciones_aliadas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - contacts
       requestBody:
@@ -2741,6 +2810,7 @@ paths:
   /api/contacts/organizaciones-aliadas/{id}/:
     get:
       operationId: contacts_organizaciones_aliadas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2761,6 +2831,7 @@ paths:
           description: ''
     put:
       operationId: contacts_organizaciones_aliadas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2793,6 +2864,7 @@ paths:
           description: ''
     patch:
       operationId: contacts_organizaciones_aliadas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -2824,6 +2896,7 @@ paths:
           description: ''
     delete:
       operationId: contacts_organizaciones_aliadas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3106,6 +3179,7 @@ paths:
   /api/core/auditoria/:
     get:
       operationId: core_auditoria_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -3133,6 +3207,7 @@ paths:
   /api/core/auditoria/{id}/:
     get:
       operationId: core_auditoria_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3360,6 +3435,13 @@ paths:
   /api/core/branding/:
     get:
       operationId: core_branding_retrieve
+      parameters:
+      - in: query
+        name: slug
+        schema:
+          type: string
+        description: 'Respaldo para desarrollo: se usa solo si el host no tiene dominio
+          registrado.'
       tags:
       - Marca
       security:
@@ -3374,6 +3456,7 @@ paths:
   /api/core/departamentos/:
     get:
       operationId: core_departamentos_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -3400,6 +3483,7 @@ paths:
           description: ''
     post:
       operationId: core_departamentos_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - core
       requestBody:
@@ -3426,6 +3510,7 @@ paths:
   /api/core/departamentos/{id}/:
     get:
       operationId: core_departamentos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3446,6 +3531,7 @@ paths:
           description: ''
     put:
       operationId: core_departamentos_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3478,6 +3564,7 @@ paths:
           description: ''
     patch:
       operationId: core_departamentos_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3509,6 +3596,7 @@ paths:
           description: ''
     delete:
       operationId: core_departamentos_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3540,6 +3628,7 @@ paths:
   /api/core/organizacion/:
     get:
       operationId: core_organizacion_retrieve
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - Marca
       security:
@@ -3553,6 +3642,7 @@ paths:
           description: ''
     patch:
       operationId: core_organizacion_partial_update
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - Marca
       requestBody:
@@ -3610,6 +3700,7 @@ paths:
   /api/core/roles/:
     get:
       operationId: core_roles_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -3636,6 +3727,7 @@ paths:
           description: ''
     post:
       operationId: core_roles_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - core
       requestBody:
@@ -3662,6 +3754,7 @@ paths:
   /api/core/roles/{id}/:
     get:
       operationId: core_roles_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3682,6 +3775,7 @@ paths:
           description: ''
     put:
       operationId: core_roles_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3714,6 +3808,7 @@ paths:
           description: ''
     patch:
       operationId: core_roles_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3745,6 +3840,7 @@ paths:
           description: ''
     delete:
       operationId: core_roles_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3762,6 +3858,7 @@ paths:
   /api/core/usuarios/:
     get:
       operationId: core_usuarios_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -3788,6 +3885,7 @@ paths:
           description: ''
     post:
       operationId: core_usuarios_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - core
       requestBody:
@@ -3814,6 +3912,7 @@ paths:
   /api/core/usuarios/{id}/:
     get:
       operationId: core_usuarios_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3834,6 +3933,7 @@ paths:
           description: ''
     put:
       operationId: core_usuarios_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3866,6 +3966,7 @@ paths:
           description: ''
     patch:
       operationId: core_usuarios_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3897,6 +3998,7 @@ paths:
           description: ''
     delete:
       operationId: core_usuarios_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3914,6 +4016,7 @@ paths:
   /api/core/usuarios/{id}/desbloquear/:
     post:
       operationId: core_usuarios_desbloquear_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -3931,6 +4034,7 @@ paths:
   /api/crm/actividades/:
     get:
       operationId: crm_actividades_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -3957,6 +4061,7 @@ paths:
           description: ''
     post:
       operationId: crm_actividades_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -3983,6 +4088,7 @@ paths:
   /api/crm/actividades/{id}/:
     get:
       operationId: crm_actividades_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4003,6 +4109,7 @@ paths:
           description: ''
     put:
       operationId: crm_actividades_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4035,6 +4142,7 @@ paths:
           description: ''
     patch:
       operationId: crm_actividades_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4066,6 +4174,7 @@ paths:
           description: ''
     delete:
       operationId: crm_actividades_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4083,6 +4192,7 @@ paths:
   /api/crm/actividades/{id}/cancelar/:
     post:
       operationId: crm_actividades_cancelar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4104,6 +4214,7 @@ paths:
   /api/crm/actividades/{id}/completar/:
     post:
       operationId: crm_actividades_completar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4136,6 +4247,7 @@ paths:
   /api/crm/actividades/resumen-semaforo/:
     get:
       operationId: crm_actividades_resumen_semaforo_retrieve
+      description: ModelViewSet base aislado por organización.
       tags:
       - CRM - Actividades
       security:
@@ -4150,6 +4262,7 @@ paths:
   /api/crm/casos/:
     get:
       operationId: crm_casos_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -4176,6 +4289,7 @@ paths:
           description: ''
     post:
       operationId: crm_casos_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -4202,6 +4316,7 @@ paths:
   /api/crm/casos/{id}/:
     get:
       operationId: crm_casos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4222,6 +4337,7 @@ paths:
           description: ''
     put:
       operationId: crm_casos_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4254,6 +4370,7 @@ paths:
           description: ''
     patch:
       operationId: crm_casos_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4285,6 +4402,7 @@ paths:
           description: ''
     delete:
       operationId: crm_casos_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4302,6 +4420,7 @@ paths:
   /api/crm/casos/{id}/actividades/:
     get:
       operationId: crm_casos_actividades_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4334,6 +4453,7 @@ paths:
           description: ''
     post:
       operationId: crm_casos_actividades_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4379,6 +4499,7 @@ paths:
   /api/crm/casos/{id}/chatter/:
     get:
       operationId: crm_casos_chatter_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: query
         name: categoria
@@ -4423,6 +4544,7 @@ paths:
   /api/crm/casos/{id}/derivaciones/:
     get:
       operationId: crm_casos_derivaciones_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4456,6 +4578,7 @@ paths:
   /api/crm/casos/{id}/derivar/:
     post:
       operationId: crm_casos_derivar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4489,6 +4612,7 @@ paths:
   /api/crm/casos/{id}/mover-etapa/:
     post:
       operationId: crm_casos_mover_etapa_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4522,6 +4646,7 @@ paths:
   /api/crm/casos/{id}/notas/:
     get:
       operationId: crm_casos_notas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4554,6 +4679,7 @@ paths:
           description: ''
     post:
       operationId: crm_casos_notas_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4599,6 +4725,7 @@ paths:
   /api/crm/casos/calendario/:
     get:
       operationId: crm_casos_calendario_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: query
         name: asignado_a
@@ -4648,6 +4775,7 @@ paths:
   /api/crm/etapas/:
     get:
       operationId: crm_etapas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -4674,6 +4802,7 @@ paths:
           description: ''
     post:
       operationId: crm_etapas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -4700,6 +4829,7 @@ paths:
   /api/crm/etapas/{id}/:
     get:
       operationId: crm_etapas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4720,6 +4850,7 @@ paths:
           description: ''
     put:
       operationId: crm_etapas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4752,6 +4883,7 @@ paths:
           description: ''
     patch:
       operationId: crm_etapas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4783,6 +4915,7 @@ paths:
           description: ''
     delete:
       operationId: crm_etapas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4800,6 +4933,7 @@ paths:
   /api/crm/notas/:
     get:
       operationId: crm_notas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -4826,6 +4960,7 @@ paths:
           description: ''
     post:
       operationId: crm_notas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -4852,6 +4987,7 @@ paths:
   /api/crm/notas/{id}/:
     get:
       operationId: crm_notas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4872,6 +5008,7 @@ paths:
           description: ''
     put:
       operationId: crm_notas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4904,6 +5041,7 @@ paths:
           description: ''
     patch:
       operationId: crm_notas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4935,6 +5073,7 @@ paths:
           description: ''
     delete:
       operationId: crm_notas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -4952,6 +5091,7 @@ paths:
   /api/crm/tableros/:
     get:
       operationId: crm_tableros_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -4978,6 +5118,7 @@ paths:
           description: ''
     post:
       operationId: crm_tableros_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -5004,6 +5145,7 @@ paths:
   /api/crm/tableros/{id}/:
     get:
       operationId: crm_tableros_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5024,6 +5166,7 @@ paths:
           description: ''
     put:
       operationId: crm_tableros_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5056,6 +5199,7 @@ paths:
           description: ''
     patch:
       operationId: crm_tableros_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5087,6 +5231,7 @@ paths:
           description: ''
     delete:
       operationId: crm_tableros_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5104,6 +5249,7 @@ paths:
   /api/crm/tableros/{id}/kanban/:
     get:
       operationId: crm_tableros_kanban_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5125,6 +5271,7 @@ paths:
   /api/crm/tableros/{id}/reordenar-etapas/:
     post:
       operationId: crm_tableros_reordenar_etapas_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5170,6 +5317,7 @@ paths:
   /api/crm/tipos-actividad/:
     get:
       operationId: crm_tipos_actividad_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -5196,6 +5344,7 @@ paths:
           description: ''
     post:
       operationId: crm_tipos_actividad_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - crm
       requestBody:
@@ -5222,6 +5371,7 @@ paths:
   /api/crm/tipos-actividad/{id}/:
     get:
       operationId: crm_tipos_actividad_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5242,6 +5392,7 @@ paths:
           description: ''
     put:
       operationId: crm_tipos_actividad_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5274,6 +5425,7 @@ paths:
           description: ''
     patch:
       operationId: crm_tipos_actividad_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5305,6 +5457,7 @@ paths:
           description: ''
     delete:
       operationId: crm_tipos_actividad_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5337,6 +5490,7 @@ paths:
   /api/flujos/ejecuciones/:
     get:
       operationId: flujos_ejecuciones_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -5364,6 +5518,7 @@ paths:
   /api/flujos/ejecuciones/{id}/:
     get:
       operationId: flujos_ejecuciones_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5385,6 +5540,7 @@ paths:
   /api/flujos/flujos/:
     get:
       operationId: flujos_flujos_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -5411,6 +5567,7 @@ paths:
           description: ''
     post:
       operationId: flujos_flujos_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - flujos
       requestBody:
@@ -5437,6 +5594,7 @@ paths:
   /api/flujos/flujos/{id}/:
     get:
       operationId: flujos_flujos_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5457,6 +5615,7 @@ paths:
           description: ''
     put:
       operationId: flujos_flujos_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5489,6 +5648,7 @@ paths:
           description: ''
     patch:
       operationId: flujos_flujos_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5520,6 +5680,7 @@ paths:
           description: ''
     delete:
       operationId: flujos_flujos_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5537,6 +5698,7 @@ paths:
   /api/flujos/flujos/{id}/desactivar/:
     post:
       operationId: flujos_flujos_desactivar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5558,6 +5720,7 @@ paths:
   /api/flujos/flujos/{id}/ejecuciones/:
     get:
       operationId: flujos_flujos_ejecuciones_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5626,6 +5789,7 @@ paths:
   /api/flujos/flujos/{id}/simular/:
     post:
       operationId: flujos_flujos_simular_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5659,6 +5823,7 @@ paths:
   /api/flujos/flujos/{id}/versiones/:
     get:
       operationId: flujos_flujos_versiones_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5691,6 +5856,7 @@ paths:
           description: ''
     post:
       operationId: flujos_flujos_versiones_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5723,6 +5889,7 @@ paths:
   /api/flujos/flujos/{id}/versiones/{numero}/:
     get:
       operationId: flujos_flujos_versiones_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5750,6 +5917,7 @@ paths:
   /api/flujos/flujos/{id}/versiones/{numero}/publicar/:
     post:
       operationId: flujos_flujos_versiones_publicar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5777,6 +5945,7 @@ paths:
   /api/flujos/flujos/{id}/versiones/{numero}/validar/:
     get:
       operationId: flujos_flujos_versiones_validar_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -5832,8 +6001,7 @@ paths:
   /api/ia/conocimiento/:
     get:
       operationId: ia_conocimiento_list
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - name: page
         required: false
@@ -5860,8 +6028,7 @@ paths:
           description: ''
     post:
       operationId: ia_conocimiento_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       tags:
       - ia
       requestBody:
@@ -5888,8 +6055,7 @@ paths:
   /api/ia/conocimiento/{id}/:
     get:
       operationId: ia_conocimiento_retrieve
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -5910,8 +6076,7 @@ paths:
           description: ''
     put:
       operationId: ia_conocimiento_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -5944,8 +6109,7 @@ paths:
           description: ''
     patch:
       operationId: ia_conocimiento_partial_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -5977,8 +6141,7 @@ paths:
           description: ''
     delete:
       operationId: ia_conocimiento_destroy
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -5996,8 +6159,7 @@ paths:
   /api/ia/conocimiento/{id}/reindexar/:
     post:
       operationId: ia_conocimiento_reindexar_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6019,8 +6181,7 @@ paths:
   /api/ia/conocimiento/buscar/:
     post:
       operationId: ia_conocimiento_buscar_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       tags:
       - ia
       requestBody:
@@ -6048,6 +6209,7 @@ paths:
   /api/ia/consumo/:
     get:
       operationId: ia_consumo_retrieve
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - ia
       security:
@@ -6078,6 +6240,7 @@ paths:
   /api/ia/ocr/:
     post:
       operationId: ia_ocr_create
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - ia
       requestBody:
@@ -6101,8 +6264,7 @@ paths:
   /api/ia/prompts/:
     get:
       operationId: ia_prompts_list
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - name: page
         required: false
@@ -6129,8 +6291,7 @@ paths:
           description: ''
     post:
       operationId: ia_prompts_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       tags:
       - ia
       requestBody:
@@ -6157,8 +6318,7 @@ paths:
   /api/ia/prompts/{id}/:
     get:
       operationId: ia_prompts_retrieve
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6179,8 +6339,7 @@ paths:
           description: ''
     put:
       operationId: ia_prompts_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6213,8 +6372,7 @@ paths:
           description: ''
     patch:
       operationId: ia_prompts_partial_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6246,8 +6404,7 @@ paths:
           description: ''
     delete:
       operationId: ia_prompts_destroy
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6265,8 +6422,7 @@ paths:
   /api/ia/proveedores/:
     get:
       operationId: ia_proveedores_list
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - name: page
         required: false
@@ -6293,8 +6449,7 @@ paths:
           description: ''
     post:
       operationId: ia_proveedores_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       tags:
       - ia
       requestBody:
@@ -6321,8 +6476,7 @@ paths:
   /api/ia/proveedores/{id}/:
     get:
       operationId: ia_proveedores_retrieve
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6343,8 +6497,7 @@ paths:
           description: ''
     put:
       operationId: ia_proveedores_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6377,8 +6530,7 @@ paths:
           description: ''
     patch:
       operationId: ia_proveedores_partial_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6410,8 +6562,7 @@ paths:
           description: ''
     delete:
       operationId: ia_proveedores_destroy
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6529,8 +6680,7 @@ paths:
   /api/ia/rutas/:
     get:
       operationId: ia_rutas_list
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - name: page
         required: false
@@ -6557,8 +6707,7 @@ paths:
           description: ''
     post:
       operationId: ia_rutas_create
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       tags:
       - ia
       requestBody:
@@ -6585,8 +6734,7 @@ paths:
   /api/ia/rutas/{id}/:
     get:
       operationId: ia_rutas_retrieve
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6608,8 +6756,7 @@ paths:
           description: ''
     put:
       operationId: ia_rutas_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6643,8 +6790,7 @@ paths:
           description: ''
     patch:
       operationId: ia_rutas_partial_update
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6677,8 +6823,7 @@ paths:
           description: ''
     delete:
       operationId: ia_rutas_destroy
-      description: Filtra por organización del usuario; subclases definen `modelo`
-        y permisos.
+      description: ViewSet de IA basado en el ViewSet común por organización con auditoría.
       parameters:
       - in: path
         name: id
@@ -6697,6 +6842,7 @@ paths:
   /api/ia/simulador/:
     post:
       operationId: ia_simulador_create
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - ia
       requestBody:
@@ -6723,6 +6869,7 @@ paths:
   /api/ia/transcribir/:
     post:
       operationId: ia_transcribir_create
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - ia
       requestBody:
@@ -6773,6 +6920,7 @@ paths:
   /api/importacion/datos/:
     post:
       operationId: importacion_datos_create
+      description: APIView base que exige organización activa y vincula el contexto.
       tags:
       - importacion
       requestBody:
@@ -6796,6 +6944,7 @@ paths:
   /api/inbox/acd-rules/:
     get:
       operationId: inbox_acd_rules_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -6822,6 +6971,7 @@ paths:
           description: ''
     post:
       operationId: inbox_acd_rules_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - inbox
       requestBody:
@@ -6848,6 +6998,7 @@ paths:
   /api/inbox/acd-rules/{id}/:
     get:
       operationId: inbox_acd_rules_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -6868,6 +7019,7 @@ paths:
           description: ''
     put:
       operationId: inbox_acd_rules_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -6900,6 +7052,7 @@ paths:
           description: ''
     patch:
       operationId: inbox_acd_rules_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -6931,6 +7084,7 @@ paths:
           description: ''
     delete:
       operationId: inbox_acd_rules_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -6945,9 +7099,34 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/inbox/adjuntos/{mensaje_id}/:
+    get:
+      operationId: inbox_adjuntos_retrieve
+      description: Entrega controlada de adjuntos privados de inbox y correo, aislada
+        por organización.
+      parameters:
+      - in: path
+        name: mensaje_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Inbox
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/inbox/conversaciones/:
     get:
       operationId: inbox_conversaciones_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -6974,6 +7153,7 @@ paths:
           description: ''
     post:
       operationId: inbox_conversaciones_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - inbox
       requestBody:
@@ -7000,6 +7180,7 @@ paths:
   /api/inbox/conversaciones/{id}/:
     get:
       operationId: inbox_conversaciones_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7020,6 +7201,7 @@ paths:
           description: ''
     put:
       operationId: inbox_conversaciones_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7052,6 +7234,7 @@ paths:
           description: ''
     patch:
       operationId: inbox_conversaciones_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7083,6 +7266,7 @@ paths:
           description: ''
     delete:
       operationId: inbox_conversaciones_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7100,6 +7284,7 @@ paths:
   /api/inbox/conversaciones/{id}/asignar/:
     post:
       operationId: inbox_conversaciones_asignar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7132,6 +7317,7 @@ paths:
   /api/inbox/conversaciones/{id}/leer/:
     post:
       operationId: inbox_conversaciones_leer_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7153,6 +7339,7 @@ paths:
   /api/inbox/conversaciones/{id}/mensajes/:
     get:
       operationId: inbox_conversaciones_mensajes_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7191,6 +7378,7 @@ paths:
           description: ''
     post:
       operationId: inbox_conversaciones_mensajes_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7241,6 +7429,7 @@ paths:
   /api/inbox/conversaciones/{id}/notas/:
     get:
       operationId: inbox_conversaciones_notas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7279,6 +7468,7 @@ paths:
           description: ''
     post:
       operationId: inbox_conversaciones_notas_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7330,6 +7520,7 @@ paths:
   /api/inbox/conversaciones/{id}/pausar-bot/:
     post:
       operationId: inbox_conversaciones_pausar_bot_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7362,6 +7553,7 @@ paths:
   /api/inbox/conversaciones/{id}/reabrir/:
     post:
       operationId: inbox_conversaciones_reabrir_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7383,6 +7575,7 @@ paths:
   /api/inbox/conversaciones/{id}/reanudar-bot/:
     post:
       operationId: inbox_conversaciones_reanudar_bot_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7404,6 +7597,7 @@ paths:
   /api/inbox/conversaciones/{id}/resolver/:
     post:
       operationId: inbox_conversaciones_resolver_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7425,6 +7619,7 @@ paths:
   /api/inbox/conversaciones/resumen/:
     get:
       operationId: inbox_conversaciones_resumen_retrieve
+      description: ModelViewSet base aislado por organización.
       tags:
       - Inbox
       security:
@@ -7456,6 +7651,7 @@ paths:
   /api/inbox/respuestas-rapidas/:
     get:
       operationId: inbox_respuestas_rapidas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -7482,6 +7678,7 @@ paths:
           description: ''
     post:
       operationId: inbox_respuestas_rapidas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - inbox
       requestBody:
@@ -7508,6 +7705,7 @@ paths:
   /api/inbox/respuestas-rapidas/{id}/:
     get:
       operationId: inbox_respuestas_rapidas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7528,6 +7726,7 @@ paths:
           description: ''
     put:
       operationId: inbox_respuestas_rapidas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7560,6 +7759,7 @@ paths:
           description: ''
     patch:
       operationId: inbox_respuestas_rapidas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7591,6 +7791,7 @@ paths:
           description: ''
     delete:
       operationId: inbox_respuestas_rapidas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7608,6 +7809,7 @@ paths:
   /api/inbox/respuestas-rapidas/{id}/render/:
     post:
       operationId: inbox_respuestas_rapidas_render_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7641,6 +7843,7 @@ paths:
   /api/inbox/sla-policies/:
     get:
       operationId: inbox_sla_policies_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -7667,6 +7870,7 @@ paths:
           description: ''
     post:
       operationId: inbox_sla_policies_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - inbox
       requestBody:
@@ -7693,6 +7897,7 @@ paths:
   /api/inbox/sla-policies/{id}/:
     get:
       operationId: inbox_sla_policies_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7713,6 +7918,7 @@ paths:
           description: ''
     put:
       operationId: inbox_sla_policies_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7745,6 +7951,7 @@ paths:
           description: ''
     patch:
       operationId: inbox_sla_policies_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7776,6 +7983,7 @@ paths:
           description: ''
     delete:
       operationId: inbox_sla_policies_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7790,9 +7998,386 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/plataforma/organizaciones/:
+    get:
+      operationId: plataforma_organizaciones_list
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOrganizacionList'
+          description: ''
+    post:
+      operationId: plataforma_organizaciones_create
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      tags:
+      - Plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizacionAltaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrganizacionAltaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrganizacionAltaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrganizacionAltaRespuesta'
+          description: ''
+  /api/plataforma/organizaciones/{id}/:
+    get:
+      operationId: plataforma_organizaciones_retrieve
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizacion'
+          description: ''
+    put:
+      operationId: plataforma_organizaciones_update
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OrganizacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OrganizacionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizacion'
+          description: ''
+    patch:
+      operationId: plataforma_organizaciones_partial_update
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizacionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizacionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedOrganizacionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizacion'
+          description: ''
+  /api/plataforma/organizaciones/{id}/dominios/:
+    get:
+      operationId: plataforma_organizaciones_dominios_list
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - Plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedDominioList'
+          description: ''
+    post:
+      operationId: plataforma_organizaciones_dominios_create
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DominioRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DominioRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DominioRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dominio'
+          description: ''
+  /api/plataforma/organizaciones/{id}/dominios/{dominio_id}/:
+    patch:
+      operationId: plataforma_organizaciones_dominios_partial_update
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: dominio_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDominioRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDominioRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDominioRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dominio'
+          description: ''
+        '204':
+          description: No response body
+    delete:
+      operationId: plataforma_organizaciones_dominios_destroy
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: dominio_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dominio'
+          description: ''
+        '204':
+          description: No response body
+  /api/plataforma/organizaciones/{id}/entrar-como/:
+    post:
+      operationId: plataforma_organizaciones_entrar_como_create
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntrarComoRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EntrarComoRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EntrarComoRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntrarComoRespuesta'
+          description: ''
+  /api/plataforma/organizaciones/{id}/metricas/:
+    get:
+      operationId: plataforma_organizaciones_metricas_retrieve
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricasOrganizacion'
+          description: ''
+  /api/plataforma/organizaciones/{id}/reactivar/:
+    post:
+      operationId: plataforma_organizaciones_reactivar_create
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizacion'
+          description: ''
+  /api/plataforma/organizaciones/{id}/suspender/:
+    post:
+      operationId: plataforma_organizaciones_suspender_create
+      description: 'CRUD de organizaciones sin borrado físico: se suspenden y reactivan.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Organización.
+        required: true
+      tags:
+      - Plataforma
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Organizacion'
+          description: ''
   /api/social/comentarios/:
     get:
       operationId: social_comentarios_list
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -7820,6 +8405,7 @@ paths:
   /api/social/comentarios/{id}/:
     get:
       operationId: social_comentarios_retrieve
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7841,6 +8427,7 @@ paths:
   /api/social/comentarios/{id}/eliminar/:
     post:
       operationId: social_comentarios_eliminar_create
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7862,6 +8449,7 @@ paths:
   /api/social/comentarios/{id}/mostrar/:
     post:
       operationId: social_comentarios_mostrar_create
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7883,6 +8471,7 @@ paths:
   /api/social/comentarios/{id}/ocultar/:
     post:
       operationId: social_comentarios_ocultar_create
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7904,6 +8493,7 @@ paths:
   /api/social/comentarios/{id}/responder/:
     post:
       operationId: social_comentarios_responder_create
+      description: ReadOnlyModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -7937,6 +8527,7 @@ paths:
   /api/social/publicaciones/:
     get:
       operationId: social_publicaciones_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -7963,6 +8554,7 @@ paths:
           description: ''
     post:
       operationId: social_publicaciones_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - social
       requestBody:
@@ -7989,6 +8581,7 @@ paths:
   /api/social/publicaciones/{id}/:
     get:
       operationId: social_publicaciones_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8009,6 +8602,7 @@ paths:
           description: ''
     put:
       operationId: social_publicaciones_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8041,6 +8635,7 @@ paths:
           description: ''
     patch:
       operationId: social_publicaciones_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8072,6 +8667,7 @@ paths:
           description: ''
     delete:
       operationId: social_publicaciones_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8089,6 +8685,7 @@ paths:
   /api/social/publicaciones/{id}/cancelar/:
     post:
       operationId: social_publicaciones_cancelar_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8110,6 +8707,7 @@ paths:
   /api/social/publicaciones/{id}/publicar-ahora/:
     post:
       operationId: social_publicaciones_publicar_ahora_create
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8131,6 +8729,7 @@ paths:
   /api/social/reglas/:
     get:
       operationId: social_reglas_list
+      description: ModelViewSet base aislado por organización.
       parameters:
       - name: page
         required: false
@@ -8157,6 +8756,7 @@ paths:
           description: ''
     post:
       operationId: social_reglas_create
+      description: ModelViewSet base aislado por organización.
       tags:
       - social
       requestBody:
@@ -8183,6 +8783,7 @@ paths:
   /api/social/reglas/{id}/:
     get:
       operationId: social_reglas_retrieve
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8203,6 +8804,7 @@ paths:
           description: ''
     put:
       operationId: social_reglas_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8235,6 +8837,7 @@ paths:
           description: ''
     patch:
       operationId: social_reglas_partial_update
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8266,6 +8869,7 @@ paths:
           description: ''
     delete:
       operationId: social_reglas_destroy
+      description: ModelViewSet base aislado por organización.
       parameters:
       - in: path
         name: id
@@ -8795,6 +9399,24 @@ components:
           type: boolean
       required:
       - nombre
+    AdminCreado:
+      type: object
+      properties:
+        id:
+          type: integer
+        email:
+          type: string
+          format: email
+        nombre_completo:
+          type: string
+        password_temporal:
+          type: string
+          description: Se muestra una sola vez.
+      required:
+      - email
+      - id
+      - nombre_completo
+      - password_temporal
     AlliedOrganization:
       type: object
       properties:
@@ -9451,6 +10073,16 @@ components:
           maximum: 9223372036854775807
           minimum: 0
           format: int64
+    CanalesMetrica:
+      type: object
+      properties:
+        total:
+          type: integer
+        activos:
+          type: integer
+      required:
+      - activos
+      - total
     Case:
       type: object
       properties:
@@ -9946,6 +10578,7 @@ components:
           readOnly: true
         external_id:
           type: string
+          default: ''
           maxLength: 160
         waba_id:
           type: string
@@ -10056,6 +10689,7 @@ components:
           nullable: true
         external_id:
           type: string
+          default: ''
           maxLength: 160
         waba_id:
           type: string
@@ -11078,6 +11712,38 @@ components:
         * `entrante` - Entrante
         * `saliente` - Saliente
         * `sistema` - Evento del sistema
+    Dominio:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        dominio:
+          type: string
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$
+          maxLength: 255
+        es_principal:
+          type: boolean
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - creado_en
+      - dominio
+      - id
+    DominioRequest:
+      type: object
+      properties:
+        dominio:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$
+          maxLength: 255
+        es_principal:
+          type: boolean
+      required:
+      - dominio
     EmailAccount:
       type: object
       properties:
@@ -11512,6 +12178,30 @@ components:
       description: |-
         * `contacto` - Contacto
         * `organizacion_aliada` - Organización Aliada
+    EntrarComoRequestRequest:
+      type: object
+      properties:
+        usuario_id:
+          type: integer
+          description: Usuario destino; por defecto el primer administrador.
+    EntrarComoRespuesta:
+      type: object
+      properties:
+        access:
+          type: string
+        expira_en:
+          type: string
+          format: date-time
+        usuario_email:
+          type: string
+          format: email
+        organizacion_id:
+          type: integer
+      required:
+      - access
+      - expira_en
+      - organizacion_id
+      - usuario_email
     Estado232Enum:
       enum:
       - borrador
@@ -12439,9 +13129,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/PublicBranding'
           readOnly: true
+        debe_cambiar_password:
+          type: boolean
+          readOnly: true
       required:
       - avatar_url
       - creado_en
+      - debe_cambiar_password
       - departamentos_detalle
       - email
       - id
@@ -12552,6 +13246,28 @@ components:
         * `sticker` - Sticker
         * `comment` - Comentario en publicación
         * `system` - Sistema
+    MetricasOrganizacion:
+      type: object
+      properties:
+        organizacion_id:
+          type: integer
+        usuarios:
+          $ref: '#/components/schemas/UsuariosMetrica'
+        canales:
+          $ref: '#/components/schemas/CanalesMetrica'
+        conversaciones_mes:
+          type: integer
+        consumo_ia:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - canales
+      - consumo_ia
+      - conversaciones_mes
+      - organizacion_id
+      - usuarios
     ModoEnum:
       enum:
       - captura
@@ -12577,6 +13293,192 @@ components:
           default: ''
       required:
       - etapa_id
+    Organizacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 160
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 80
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        nombre_corto:
+          type: string
+          maxLength: 40
+        eslogan:
+          type: string
+          maxLength: 220
+        descripcion:
+          type: string
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/OrganizacionEstadoEnum'
+          readOnly: true
+        zona_horaria:
+          type: string
+          maxLength: 64
+        idioma:
+          type: string
+          maxLength: 10
+        sitio_web:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        correo_contacto:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        telefono_contacto:
+          type: string
+          maxLength: 40
+        direccion:
+          type: string
+          maxLength: 255
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+        dominios:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dominio'
+          readOnly: true
+      required:
+      - creado_en
+      - dominios
+      - estado
+      - id
+    OrganizacionAltaRequest:
+      type: object
+      description: 'Entrada del alta: datos de la organización más su primer administrador.'
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 160
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 80
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        nombre_corto:
+          type: string
+          minLength: 1
+          maxLength: 40
+        eslogan:
+          type: string
+          maxLength: 220
+        zona_horaria:
+          type: string
+          minLength: 1
+          maxLength: 64
+        idioma:
+          type: string
+          minLength: 1
+          maxLength: 10
+        dominio:
+          type: string
+          maxLength: 255
+        admin_email:
+          type: string
+          format: email
+          minLength: 1
+        admin_nombre:
+          type: string
+          minLength: 1
+          maxLength: 160
+        admin_password:
+          type: string
+          writeOnly: true
+          description: Si se omite, se genera una temporal.
+      required:
+      - admin_email
+      - admin_nombre
+      - nombre
+    OrganizacionAltaRespuesta:
+      type: object
+      properties:
+        organizacion:
+          $ref: '#/components/schemas/Organizacion'
+        administrador:
+          $ref: '#/components/schemas/AdminCreado'
+      required:
+      - administrador
+      - organizacion
+    OrganizacionEstadoEnum:
+      enum:
+      - activa
+      - suspendida
+      type: string
+      description: |-
+        * `activa` - Activa
+        * `suspendida` - Suspendida
+    OrganizacionRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 160
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 80
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        nombre_corto:
+          type: string
+          minLength: 1
+          maxLength: 40
+        eslogan:
+          type: string
+          maxLength: 220
+        descripcion:
+          type: string
+        zona_horaria:
+          type: string
+          minLength: 1
+          maxLength: 64
+        idioma:
+          type: string
+          minLength: 1
+          maxLength: 10
+        sitio_web:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        correo_contacto:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        telefono_contacto:
+          type: string
+          maxLength: 40
+        direccion:
+          type: string
+          maxLength: 255
     Organization:
       type: object
       properties:
@@ -13381,6 +14283,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Department'
+    PaginatedDominioList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 25
+        total_pages:
+          type: integer
+          example: 2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dominio'
     PaginatedEmailAccountList:
       type: object
       required:
@@ -13631,6 +14558,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Message'
+    PaginatedOrganizacionList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 25
+        total_pages:
+          type: integer
+          example: 2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Organizacion'
     PaginatedOutboundCaptureList:
       type: object
       required:
@@ -14259,6 +15211,7 @@ components:
           nullable: true
         external_id:
           type: string
+          default: ''
           maxLength: 160
         waba_id:
           type: string
@@ -14497,6 +15450,16 @@ components:
           maxLength: 7
         activo:
           type: boolean
+    PatchedDominioRequest:
+      type: object
+      properties:
+        dominio:
+          type: string
+          minLength: 1
+          pattern: ^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$
+          maxLength: 255
+        es_principal:
+          type: boolean
     PatchedEmailAccountRequest:
       type: object
       properties:
@@ -14672,6 +15635,57 @@ components:
           type: string
           writeOnly: true
           minLength: 8
+    PatchedOrganizacionRequest:
+      type: object
+      properties:
+        nombre:
+          type: string
+          minLength: 1
+          maxLength: 160
+        slug:
+          oneOf:
+          - type: string
+            maxLength: 80
+            pattern: ^[-a-zA-Z0-9_]+$
+          - type: string
+            maxLength: 0
+        nombre_corto:
+          type: string
+          minLength: 1
+          maxLength: 40
+        eslogan:
+          type: string
+          maxLength: 220
+        descripcion:
+          type: string
+        zona_horaria:
+          type: string
+          minLength: 1
+          maxLength: 64
+        idioma:
+          type: string
+          minLength: 1
+          maxLength: 10
+        sitio_web:
+          oneOf:
+          - type: string
+            format: uri
+            maxLength: 200
+          - type: string
+            maxLength: 0
+        correo_contacto:
+          oneOf:
+          - type: string
+            format: email
+            maxLength: 254
+          - type: string
+            maxLength: 0
+        telefono_contacto:
+          type: string
+          maxLength: 40
+        direccion:
+          type: string
+          maxLength: 255
     PatchedOrganizationRequest:
       type: object
       properties:
@@ -16011,6 +17025,16 @@ components:
           minLength: 8
       required:
       - email
+    UsuariosMetrica:
+      type: object
+      properties:
+        total:
+          type: integer
+        activos:
+          type: integer
+      required:
+      - activos
+      - total
     WebchatInboundRequest:
       type: object
       properties:

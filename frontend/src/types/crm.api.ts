@@ -11,8 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["campanas_campanas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_create"];
         delete?: never;
         options?: never;
@@ -27,12 +29,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["campanas_campanas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["campanas_campanas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["campanas_campanas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["campanas_campanas_partial_update"];
         trace?: never;
     };
@@ -45,6 +51,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_cancelar_create"];
         delete?: never;
         options?: never;
@@ -61,6 +68,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_lanzar_create"];
         delete?: never;
         options?: never;
@@ -77,6 +85,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_pausar_create"];
         delete?: never;
         options?: never;
@@ -93,6 +102,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_programar_create"];
         delete?: never;
         options?: never;
@@ -125,8 +135,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description Mixin base para vistas y ViewSets que operan dentro de una organización. */
         get: operations["campanas_csat_list"];
         put?: never;
+        /** @description Mixin base para vistas y ViewSets que operan dentro de una organización. */
         post: operations["campanas_csat_create"];
         delete?: never;
         options?: never;
@@ -159,6 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["campanas_plantillas_list"];
         put?: never;
         post?: never;
@@ -175,6 +188,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["campanas_plantillas_retrieve"];
         put?: never;
         post?: never;
@@ -193,6 +207,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         post: operations["campanas_plantillas_sincronizar_create"];
         delete?: never;
         options?: never;
@@ -207,6 +222,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         get: operations["campanas_reportes_csat_retrieve"];
         put?: never;
         post?: never;
@@ -223,6 +239,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         get: operations["campanas_reportes_sla_retrieve"];
         put?: never;
         post?: never;
@@ -239,6 +256,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         get: operations["campanas_reportes_tiempos_respuesta_retrieve"];
         put?: never;
         post?: never;
@@ -255,8 +273,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["campanas_secuencias_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_secuencias_create"];
         delete?: never;
         options?: never;
@@ -271,12 +291,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["campanas_secuencias_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["campanas_secuencias_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["campanas_secuencias_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["campanas_secuencias_partial_update"];
         trace?: never;
     };
@@ -289,6 +313,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_secuencias_inscribir_create"];
         delete?: never;
         options?: never;
@@ -303,8 +328,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["channels_canales_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["channels_canales_create"];
         delete?: never;
         options?: never;
@@ -319,12 +346,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["channels_canales_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["channels_canales_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["channels_canales_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["channels_canales_partial_update"];
         trace?: never;
     };
@@ -337,6 +368,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["channels_canales_conectar_qr_create"];
         delete?: never;
         options?: never;
@@ -353,6 +385,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["channels_canales_desconectar_create"];
         delete?: never;
         options?: never;
@@ -367,6 +400,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["channels_canales_estado_conexion_retrieve"];
         put?: never;
         post?: never;
@@ -385,6 +419,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["channels_canales_probar_create"];
         delete?: never;
         options?: never;
@@ -401,6 +436,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["channels_canales_registrar_webhook_create"];
         delete?: never;
         options?: never;
@@ -415,6 +451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["channels_canales_webhook_info_retrieve"];
         put?: never;
         post?: never;
@@ -431,6 +468,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["channels_capturas_list"];
         put?: never;
         post?: never;
@@ -447,6 +485,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["channels_capturas_retrieve"];
         put?: never;
         post?: never;
@@ -642,6 +681,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["channels_webhook_logs_list"];
         put?: never;
         post?: never;
@@ -658,6 +698,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["channels_webhook_logs_retrieve"];
         put?: never;
         post?: never;
@@ -798,8 +839,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_campos_dinamicos_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_campos_dinamicos_create"];
         delete?: never;
         options?: never;
@@ -814,12 +857,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_campos_dinamicos_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["contacts_campos_dinamicos_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["contacts_campos_dinamicos_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["contacts_campos_dinamicos_partial_update"];
         trace?: never;
     };
@@ -830,8 +877,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_contactos_create"];
         delete?: never;
         options?: never;
@@ -846,12 +895,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["contacts_contactos_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["contacts_contactos_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["contacts_contactos_partial_update"];
         trace?: never;
     };
@@ -862,6 +915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_360_retrieve"];
         put?: never;
         post?: never;
@@ -878,6 +932,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_exportar_datos_retrieve"];
         put?: never;
         post?: never;
@@ -894,8 +949,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_habeas_data_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_contactos_habeas_data_create"];
         delete?: never;
         options?: never;
@@ -912,6 +969,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_contactos_restaurar_create"];
         delete?: never;
         options?: never;
@@ -926,6 +984,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_exportar_retrieve"];
         put?: never;
         post?: never;
@@ -944,6 +1003,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_contactos_importar_create"];
         delete?: never;
         options?: never;
@@ -958,6 +1018,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_contactos_plantilla_importacion_retrieve"];
         put?: never;
         post?: never;
@@ -974,8 +1035,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_etiquetas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_etiquetas_create"];
         delete?: never;
         options?: never;
@@ -990,12 +1053,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_etiquetas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["contacts_etiquetas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["contacts_etiquetas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["contacts_etiquetas_partial_update"];
         trace?: never;
     };
@@ -1006,8 +1073,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_organizaciones_aliadas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["contacts_organizaciones_aliadas_create"];
         delete?: never;
         options?: never;
@@ -1022,12 +1091,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["contacts_organizaciones_aliadas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["contacts_organizaciones_aliadas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["contacts_organizaciones_aliadas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["contacts_organizaciones_aliadas_partial_update"];
         trace?: never;
     };
@@ -1175,6 +1248,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["core_auditoria_list"];
         put?: never;
         post?: never;
@@ -1191,6 +1265,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["core_auditoria_retrieve"];
         put?: never;
         post?: never;
@@ -1367,8 +1442,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_departamentos_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["core_departamentos_create"];
         delete?: never;
         options?: never;
@@ -1383,12 +1460,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_departamentos_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["core_departamentos_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["core_departamentos_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["core_departamentos_partial_update"];
         trace?: never;
     };
@@ -1415,12 +1496,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         get: operations["core_organizacion_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         patch: operations["core_organizacion_partial_update"];
         trace?: never;
     };
@@ -1464,8 +1547,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_roles_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["core_roles_create"];
         delete?: never;
         options?: never;
@@ -1480,12 +1565,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_roles_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["core_roles_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["core_roles_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["core_roles_partial_update"];
         trace?: never;
     };
@@ -1496,8 +1585,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_usuarios_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["core_usuarios_create"];
         delete?: never;
         options?: never;
@@ -1512,12 +1603,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["core_usuarios_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["core_usuarios_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["core_usuarios_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["core_usuarios_partial_update"];
         trace?: never;
     };
@@ -1530,6 +1625,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["core_usuarios_desbloquear_create"];
         delete?: never;
         options?: never;
@@ -1544,8 +1640,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_actividades_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_actividades_create"];
         delete?: never;
         options?: never;
@@ -1560,12 +1658,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_actividades_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_actividades_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_actividades_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_actividades_partial_update"];
         trace?: never;
     };
@@ -1578,6 +1680,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_actividades_cancelar_create"];
         delete?: never;
         options?: never;
@@ -1594,6 +1697,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_actividades_completar_create"];
         delete?: never;
         options?: never;
@@ -1608,6 +1712,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_actividades_resumen_semaforo_retrieve"];
         put?: never;
         post?: never;
@@ -1624,8 +1729,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_casos_create"];
         delete?: never;
         options?: never;
@@ -1640,12 +1747,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_casos_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_casos_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_casos_partial_update"];
         trace?: never;
     };
@@ -1656,8 +1767,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_actividades_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_casos_actividades_create"];
         delete?: never;
         options?: never;
@@ -1672,6 +1785,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_chatter_list"];
         put?: never;
         post?: never;
@@ -1688,6 +1802,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_derivaciones_list"];
         put?: never;
         post?: never;
@@ -1706,6 +1821,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_casos_derivar_create"];
         delete?: never;
         options?: never;
@@ -1722,6 +1838,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_casos_mover_etapa_create"];
         delete?: never;
         options?: never;
@@ -1736,8 +1853,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_notas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_casos_notas_create"];
         delete?: never;
         options?: never;
@@ -1752,6 +1871,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_casos_calendario_list"];
         put?: never;
         post?: never;
@@ -1768,8 +1888,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_etapas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_etapas_create"];
         delete?: never;
         options?: never;
@@ -1784,12 +1906,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_etapas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_etapas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_etapas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_etapas_partial_update"];
         trace?: never;
     };
@@ -1800,8 +1926,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_notas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_notas_create"];
         delete?: never;
         options?: never;
@@ -1816,12 +1944,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_notas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_notas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_notas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_notas_partial_update"];
         trace?: never;
     };
@@ -1832,8 +1964,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_tableros_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_tableros_create"];
         delete?: never;
         options?: never;
@@ -1848,12 +1982,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_tableros_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_tableros_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_tableros_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_tableros_partial_update"];
         trace?: never;
     };
@@ -1864,6 +2002,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_tableros_kanban_retrieve"];
         put?: never;
         post?: never;
@@ -1882,6 +2021,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_tableros_reordenar_etapas_create"];
         delete?: never;
         options?: never;
@@ -1896,8 +2036,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_tipos_actividad_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["crm_tipos_actividad_create"];
         delete?: never;
         options?: never;
@@ -1912,12 +2054,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["crm_tipos_actividad_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["crm_tipos_actividad_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["crm_tipos_actividad_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["crm_tipos_actividad_partial_update"];
         trace?: never;
     };
@@ -1944,6 +2090,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["flujos_ejecuciones_list"];
         put?: never;
         post?: never;
@@ -1960,6 +2107,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["flujos_ejecuciones_retrieve"];
         put?: never;
         post?: never;
@@ -1976,8 +2124,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["flujos_flujos_create"];
         delete?: never;
         options?: never;
@@ -1992,12 +2142,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["flujos_flujos_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["flujos_flujos_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["flujos_flujos_partial_update"];
         trace?: never;
     };
@@ -2010,6 +2164,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["flujos_flujos_desactivar_create"];
         delete?: never;
         options?: never;
@@ -2024,6 +2179,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_ejecuciones_list"];
         put?: never;
         post?: never;
@@ -2059,6 +2215,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["flujos_flujos_simular_create"];
         delete?: never;
         options?: never;
@@ -2073,8 +2230,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_versiones_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["flujos_flujos_versiones_create"];
         delete?: never;
         options?: never;
@@ -2089,6 +2248,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_versiones_retrieve"];
         put?: never;
         post?: never;
@@ -2107,6 +2267,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["flujos_flujos_versiones_publicar_create"];
         delete?: never;
         options?: never;
@@ -2121,6 +2282,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["flujos_flujos_versiones_validar_retrieve"];
         put?: never;
         post?: never;
@@ -2154,10 +2316,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_conocimiento_list"];
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_conocimiento_create"];
         delete?: never;
         options?: never;
@@ -2172,16 +2334,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_conocimiento_retrieve"];
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         put: operations["ia_conocimiento_update"];
         post?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         delete: operations["ia_conocimiento_destroy"];
         options?: never;
         head?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         patch: operations["ia_conocimiento_partial_update"];
         trace?: never;
     };
@@ -2194,7 +2356,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_conocimiento_reindexar_create"];
         delete?: never;
         options?: never;
@@ -2211,7 +2373,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_conocimiento_buscar_create"];
         delete?: never;
         options?: never;
@@ -2226,6 +2388,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         get: operations["ia_consumo_retrieve"];
         put?: never;
         post?: never;
@@ -2260,6 +2423,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         post: operations["ia_ocr_create"];
         delete?: never;
         options?: never;
@@ -2274,10 +2438,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_prompts_list"];
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_prompts_create"];
         delete?: never;
         options?: never;
@@ -2292,16 +2456,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_prompts_retrieve"];
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         put: operations["ia_prompts_update"];
         post?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         delete: operations["ia_prompts_destroy"];
         options?: never;
         head?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         patch: operations["ia_prompts_partial_update"];
         trace?: never;
     };
@@ -2312,10 +2476,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_proveedores_list"];
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_proveedores_create"];
         delete?: never;
         options?: never;
@@ -2330,16 +2494,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_proveedores_retrieve"];
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         put: operations["ia_proveedores_update"];
         post?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         delete: operations["ia_proveedores_destroy"];
         options?: never;
         head?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         patch: operations["ia_proveedores_partial_update"];
         trace?: never;
     };
@@ -2418,10 +2582,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_rutas_list"];
         put?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         post: operations["ia_rutas_create"];
         delete?: never;
         options?: never;
@@ -2436,16 +2600,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         get: operations["ia_rutas_retrieve"];
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         put: operations["ia_rutas_update"];
         post?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         delete: operations["ia_rutas_destroy"];
         options?: never;
         head?: never;
-        /** @description Filtra por organización del usuario; subclases definen `modelo` y permisos. */
+        /** @description ViewSet de IA basado en el ViewSet común por organización con auditoría. */
         patch: operations["ia_rutas_partial_update"];
         trace?: never;
     };
@@ -2458,6 +2622,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         post: operations["ia_simulador_create"];
         delete?: never;
         options?: never;
@@ -2474,6 +2639,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         post: operations["ia_transcribir_create"];
         delete?: never;
         options?: never;
@@ -2506,6 +2672,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description APIView base que exige organización activa y vincula el contexto. */
         post: operations["importacion_datos_create"];
         delete?: never;
         options?: never;
@@ -2520,8 +2687,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_acd_rules_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_acd_rules_create"];
         delete?: never;
         options?: never;
@@ -2536,13 +2705,34 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_acd_rules_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["inbox_acd_rules_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["inbox_acd_rules_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["inbox_acd_rules_partial_update"];
+        trace?: never;
+    };
+    "/api/inbox/adjuntos/{mensaje_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Entrega controlada de adjuntos privados de inbox y correo, aislada por organización. */
+        get: operations["inbox_adjuntos_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/inbox/conversaciones/": {
@@ -2552,8 +2742,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_conversaciones_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_create"];
         delete?: never;
         options?: never;
@@ -2568,12 +2760,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_conversaciones_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["inbox_conversaciones_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["inbox_conversaciones_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["inbox_conversaciones_partial_update"];
         trace?: never;
     };
@@ -2586,6 +2782,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_asignar_create"];
         delete?: never;
         options?: never;
@@ -2602,6 +2799,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_leer_create"];
         delete?: never;
         options?: never;
@@ -2616,8 +2814,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_conversaciones_mensajes_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_mensajes_create"];
         delete?: never;
         options?: never;
@@ -2632,8 +2832,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_conversaciones_notas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_notas_create"];
         delete?: never;
         options?: never;
@@ -2650,6 +2852,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_pausar_bot_create"];
         delete?: never;
         options?: never;
@@ -2666,6 +2869,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_reabrir_create"];
         delete?: never;
         options?: never;
@@ -2682,6 +2886,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_reanudar_bot_create"];
         delete?: never;
         options?: never;
@@ -2698,6 +2903,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_conversaciones_resolver_create"];
         delete?: never;
         options?: never;
@@ -2712,6 +2918,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_conversaciones_resumen_retrieve"];
         put?: never;
         post?: never;
@@ -2745,8 +2952,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_respuestas_rapidas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_respuestas_rapidas_create"];
         delete?: never;
         options?: never;
@@ -2761,12 +2970,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_respuestas_rapidas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["inbox_respuestas_rapidas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["inbox_respuestas_rapidas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["inbox_respuestas_rapidas_partial_update"];
         trace?: never;
     };
@@ -2779,6 +2992,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_respuestas_rapidas_render_create"];
         delete?: never;
         options?: never;
@@ -2793,8 +3007,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_sla_policies_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["inbox_sla_policies_create"];
         delete?: never;
         options?: never;
@@ -2809,13 +3025,158 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["inbox_sla_policies_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["inbox_sla_policies_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["inbox_sla_policies_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["inbox_sla_policies_partial_update"];
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        get: operations["plataforma_organizaciones_list"];
+        put?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        post: operations["plataforma_organizaciones_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        get: operations["plataforma_organizaciones_retrieve"];
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        put: operations["plataforma_organizaciones_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        patch: operations["plataforma_organizaciones_partial_update"];
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/dominios/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        get: operations["plataforma_organizaciones_dominios_list"];
+        put?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        post: operations["plataforma_organizaciones_dominios_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/dominios/{dominio_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        delete: operations["plataforma_organizaciones_dominios_destroy"];
+        options?: never;
+        head?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        patch: operations["plataforma_organizaciones_dominios_partial_update"];
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/entrar-como/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        post: operations["plataforma_organizaciones_entrar_como_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/metricas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        get: operations["plataforma_organizaciones_metricas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/reactivar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        post: operations["plataforma_organizaciones_reactivar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plataforma/organizaciones/{id}/suspender/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description CRUD de organizaciones sin borrado físico: se suspenden y reactivan. */
+        post: operations["plataforma_organizaciones_suspender_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/social/comentarios/": {
@@ -2825,6 +3186,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["social_comentarios_list"];
         put?: never;
         post?: never;
@@ -2841,6 +3203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         get: operations["social_comentarios_retrieve"];
         put?: never;
         post?: never;
@@ -2859,6 +3222,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         post: operations["social_comentarios_eliminar_create"];
         delete?: never;
         options?: never;
@@ -2875,6 +3239,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         post: operations["social_comentarios_mostrar_create"];
         delete?: never;
         options?: never;
@@ -2891,6 +3256,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         post: operations["social_comentarios_ocultar_create"];
         delete?: never;
         options?: never;
@@ -2907,6 +3273,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ReadOnlyModelViewSet base aislado por organización. */
         post: operations["social_comentarios_responder_create"];
         delete?: never;
         options?: never;
@@ -2921,8 +3288,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["social_publicaciones_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["social_publicaciones_create"];
         delete?: never;
         options?: never;
@@ -2937,12 +3306,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["social_publicaciones_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["social_publicaciones_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["social_publicaciones_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["social_publicaciones_partial_update"];
         trace?: never;
     };
@@ -2955,6 +3328,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["social_publicaciones_cancelar_create"];
         delete?: never;
         options?: never;
@@ -2971,6 +3345,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["social_publicaciones_publicar_ahora_create"];
         delete?: never;
         options?: never;
@@ -2985,8 +3360,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["social_reglas_list"];
         put?: never;
+        /** @description ModelViewSet base aislado por organización. */
         post: operations["social_reglas_create"];
         delete?: never;
         options?: never;
@@ -3001,12 +3378,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** @description ModelViewSet base aislado por organización. */
         get: operations["social_reglas_retrieve"];
+        /** @description ModelViewSet base aislado por organización. */
         put: operations["social_reglas_update"];
         post?: never;
+        /** @description ModelViewSet base aislado por organización. */
         delete: operations["social_reglas_destroy"];
         options?: never;
         head?: never;
+        /** @description ModelViewSet base aislado por organización. */
         patch: operations["social_reglas_partial_update"];
         trace?: never;
     };
@@ -3205,6 +3586,14 @@ export interface components {
             /** Format: int64 */
             orden?: number;
             activo?: boolean;
+        };
+        AdminCreado: {
+            id: number;
+            /** Format: email */
+            email: string;
+            nombre_completo: string;
+            /** @description Se muestra una sola vez. */
+            password_temporal: string;
         };
         AlliedOrganization: {
             readonly id: number;
@@ -3448,6 +3837,10 @@ export interface components {
             /** Format: int64 */
             reintento_minutos?: number;
         };
+        CanalesMetrica: {
+            total: number;
+            activos: number;
+        };
         Case: {
             readonly id: number;
             readonly codigo: string;
@@ -3625,7 +4018,8 @@ export interface components {
             activo?: boolean;
             departamento_default?: number | null;
             readonly departamento_default_nombre: string;
-            external_id?: string;
+            /** @default  */
+            external_id: string;
             waba_id?: string;
             numero_telefono?: string;
             nombre_cuenta?: string;
@@ -3664,7 +4058,8 @@ export interface components {
             estado?: components["schemas"]["ChannelEstadoEnum"];
             activo?: boolean;
             departamento_default?: number | null;
-            external_id?: string;
+            /** @default  */
+            external_id: string;
             waba_id?: string;
             numero_telefono?: string;
             nombre_cuenta?: string;
@@ -4058,6 +4453,17 @@ export interface components {
          * @enum {string}
          */
         DireccionEnum: "entrante" | "saliente" | "sistema";
+        Dominio: {
+            readonly id: number;
+            dominio: string;
+            es_principal?: boolean;
+            /** Format: date-time */
+            readonly creado_en: string;
+        };
+        DominioRequest: {
+            dominio: string;
+            es_principal?: boolean;
+        };
         EmailAccount: {
             readonly id: number;
             canal?: number | null;
@@ -4225,6 +4631,18 @@ export interface components {
          * @enum {string}
          */
         EntidadEnum: "contacto" | "organizacion_aliada";
+        EntrarComoRequestRequest: {
+            /** @description Usuario destino; por defecto el primer administrador. */
+            usuario_id?: number;
+        };
+        EntrarComoRespuesta: {
+            access: string;
+            /** Format: date-time */
+            expira_en: string;
+            /** Format: email */
+            usuario_email: string;
+            organizacion_id: number;
+        };
         /**
          * @description * `borrador` - Borrador
          *     * `publicada` - Publicada
@@ -4611,6 +5029,7 @@ export interface components {
             readonly creado_en: string;
             readonly permisos: string[];
             readonly organizacion_detalle: components["schemas"]["PublicBranding"];
+            readonly debe_cambiar_password: boolean;
         };
         Message: {
             readonly id: number;
@@ -4648,6 +5067,15 @@ export interface components {
          * @enum {string}
          */
         MessageTipoEnum: "text" | "image" | "audio" | "video" | "document" | "template" | "interactive" | "location" | "sticker" | "comment" | "system";
+        MetricasOrganizacion: {
+            organizacion_id: number;
+            usuarios: components["schemas"]["UsuariosMetrica"];
+            canales: components["schemas"]["CanalesMetrica"];
+            conversaciones_mes: number;
+            consumo_ia: {
+                [key: string]: unknown;
+            }[];
+        };
         /**
          * @description * `captura` - Captura (modo seguro)
          *     * `live` - Producción (envío real)
@@ -4660,6 +5088,62 @@ export interface components {
             posicion?: number;
             /** @default  */
             nota: string;
+        };
+        Organizacion: {
+            readonly id: number;
+            nombre?: string;
+            slug?: string;
+            nombre_corto?: string;
+            eslogan?: string;
+            descripcion?: string;
+            readonly estado: components["schemas"]["OrganizacionEstadoEnum"];
+            zona_horaria?: string;
+            idioma?: string;
+            sitio_web?: string;
+            correo_contacto?: string;
+            telefono_contacto?: string;
+            direccion?: string;
+            /** Format: date-time */
+            readonly creado_en: string;
+            readonly dominios: components["schemas"]["Dominio"][];
+        };
+        /** @description Entrada del alta: datos de la organización más su primer administrador. */
+        OrganizacionAltaRequest: {
+            nombre: string;
+            slug?: string;
+            nombre_corto?: string;
+            eslogan?: string;
+            zona_horaria?: string;
+            idioma?: string;
+            dominio?: string;
+            /** Format: email */
+            admin_email: string;
+            admin_nombre: string;
+            /** @description Si se omite, se genera una temporal. */
+            admin_password?: string;
+        };
+        OrganizacionAltaRespuesta: {
+            organizacion: components["schemas"]["Organizacion"];
+            administrador: components["schemas"]["AdminCreado"];
+        };
+        /**
+         * @description * `activa` - Activa
+         *     * `suspendida` - Suspendida
+         * @enum {string}
+         */
+        OrganizacionEstadoEnum: "activa" | "suspendida";
+        OrganizacionRequest: {
+            nombre?: string;
+            slug?: string;
+            nombre_corto?: string;
+            eslogan?: string;
+            descripcion?: string;
+            zona_horaria?: string;
+            idioma?: string;
+            sitio_web?: string;
+            correo_contacto?: string;
+            telefono_contacto?: string;
+            direccion?: string;
         };
         Organization: {
             readonly id: number;
@@ -5000,6 +5484,17 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["Department"][];
         };
+        PaginatedDominioList: {
+            /** @example 42 */
+            count: number;
+            /** @example 1 */
+            page: number;
+            /** @example 25 */
+            page_size: number;
+            /** @example 2 */
+            total_pages: number;
+            results: components["schemas"]["Dominio"][];
+        };
         PaginatedEmailAccountList: {
             /** @example 42 */
             count: number;
@@ -5109,6 +5604,17 @@ export interface components {
             /** @example 2 */
             total_pages: number;
             results: components["schemas"]["Message"][];
+        };
+        PaginatedOrganizacionList: {
+            /** @example 42 */
+            count: number;
+            /** @example 1 */
+            page: number;
+            /** @example 25 */
+            page_size: number;
+            /** @example 2 */
+            total_pages: number;
+            results: components["schemas"]["Organizacion"][];
         };
         PaginatedOutboundCaptureList: {
             /** @example 42 */
@@ -5365,7 +5871,8 @@ export interface components {
             estado?: components["schemas"]["ChannelEstadoEnum"];
             activo?: boolean;
             departamento_default?: number | null;
-            external_id?: string;
+            /** @default  */
+            external_id: string;
             waba_id?: string;
             numero_telefono?: string;
             nombre_cuenta?: string;
@@ -5460,6 +5967,10 @@ export interface components {
             color?: string;
             activo?: boolean;
         };
+        PatchedDominioRequest: {
+            dominio?: string;
+            es_principal?: boolean;
+        };
         PatchedEmailAccountRequest: {
             canal?: number | null;
             nombre_canal?: string;
@@ -5532,6 +6043,19 @@ export interface components {
              */
             is_active?: boolean;
             password?: string;
+        };
+        PatchedOrganizacionRequest: {
+            nombre?: string;
+            slug?: string;
+            nombre_corto?: string;
+            eslogan?: string;
+            descripcion?: string;
+            zona_horaria?: string;
+            idioma?: string;
+            sitio_web?: string;
+            correo_contacto?: string;
+            telefono_contacto?: string;
+            direccion?: string;
         };
         PatchedOrganizationRequest: {
             nombre?: string;
@@ -6065,6 +6589,10 @@ export interface components {
              */
             is_active?: boolean;
             password?: string;
+        };
+        UsuariosMetrica: {
+            total: number;
+            activos: number;
         };
         WebchatInboundRequest: {
             session_id: string;
@@ -9298,7 +9826,10 @@ export interface operations {
     };
     core_branding_retrieve: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Respaldo para desarrollo: se usa solo si el host no tiene dominio registrado. */
+                slug?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -12675,6 +13206,27 @@ export interface operations {
             };
         };
     };
+    inbox_adjuntos_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mensaje_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     inbox_conversaciones_list: {
         parameters: {
             query?: {
@@ -13481,6 +14033,348 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SLAPolicy"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedOrganizacionList"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganizacionAltaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OrganizacionAltaRequest"];
+                "multipart/form-data": components["schemas"]["OrganizacionAltaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganizacionAltaRespuesta"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organizacion"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrganizacionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["OrganizacionRequest"];
+                "multipart/form-data": components["schemas"]["OrganizacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organizacion"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedOrganizacionRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedOrganizacionRequest"];
+                "multipart/form-data": components["schemas"]["PatchedOrganizacionRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organizacion"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_dominios_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedDominioList"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_dominios_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DominioRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["DominioRequest"];
+                "multipart/form-data": components["schemas"]["DominioRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dominio"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_dominios_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dominio_id: string;
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dominio"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plataforma_organizaciones_dominios_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dominio_id: string;
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedDominioRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedDominioRequest"];
+                "multipart/form-data": components["schemas"]["PatchedDominioRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dominio"];
+                };
+            };
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    plataforma_organizaciones_entrar_como_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["EntrarComoRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["EntrarComoRequestRequest"];
+                "multipart/form-data": components["schemas"]["EntrarComoRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntrarComoRespuesta"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_metricas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricasOrganizacion"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_reactivar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organizacion"];
+                };
+            };
+        };
+    };
+    plataforma_organizaciones_suspender_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Organización. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Organizacion"];
                 };
             };
         };
