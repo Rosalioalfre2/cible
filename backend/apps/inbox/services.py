@@ -689,9 +689,20 @@ def _procesar_flujos(channel: Channel, conversation: Conversation, texto: str, n
     return run
 
 
-def enviar_mensaje_flujo(conversacion_id: int, texto: str, opciones: list[dict] | None = None):
-    """Mensaje del bot desde un flujo. Las opciones de menú van como texto numerado (sin botones)."""
-    conversation = Conversation.objects.select_related("canal", "organizacion").get(pk=conversacion_id)
+def enviar_mensaje_flujo(
+    conversacion_id: int,
+    texto: str,
+    opciones: list[dict] | None = None,
+    *,
+    organizacion_id: int | None = None,
+):
+    """Mensaje del bot desde un flujo. Valida organización y estado activo."""
+    qs = Conversation.objects.select_related("canal", "organizacion").filter(pk=conversacion_id)
+    if organizacion_id is not None:
+        qs = qs.filter(organizacion_id=organizacion_id)
+    conversation = qs.get()
+    if not conversation.organizacion.activo:
+        return None
     if opciones:
         lista = "\n".join(f"{i}. {o['titulo']}" for i, o in enumerate(opciones, 1))
         texto = f"{texto}\n\n{lista}" if texto else lista
@@ -700,9 +711,20 @@ def enviar_mensaje_flujo(conversacion_id: int, texto: str, opciones: list[dict] 
     )
 
 
-def derivar_conversacion(conversacion_id: int, area_id: int, mensaje: str = "") -> Conversation:
+def derivar_conversacion(
+    conversacion_id: int,
+    area_id: int,
+    mensaje: str = "",
+    *,
+    organizacion_id: int | None = None,
+) -> Conversation:
     """Asigna el área a la conversación, aplica ACD y deja el mensaje como nota interna."""
-    conversation = Conversation.objects.select_related("canal", "organizacion").get(pk=conversacion_id)
+    qs = Conversation.objects.select_related("canal", "organizacion").filter(pk=conversacion_id)
+    if organizacion_id is not None:
+        qs = qs.filter(organizacion_id=organizacion_id)
+    conversation = qs.get()
+    if not conversation.organizacion.activo:
+        return conversation
     area = Department.objects.get(pk=area_id, organizacion_id=conversation.organizacion_id)
     conversation.departamento = area
     conversation.asignado_a = None

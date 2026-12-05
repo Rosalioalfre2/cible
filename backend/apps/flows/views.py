@@ -2,7 +2,7 @@ from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +11,11 @@ from rest_framework.views import APIView
 
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.permissions import HasPermissionCode, require_permission
+from apps.core.viewsets import (
+    OrgScopedAPIView,
+    OrgScopedModelViewSet,
+    OrgScopedReadOnlyModelViewSet,
+)
 
 from . import engine
 from .graph import catalogo, validar_grafo
@@ -28,7 +33,8 @@ from .serializers import (
 VER, GESTIONAR = "flujos:flujo:ver", "flujos:flujo:gestionar"
 
 
-class FlowViewSet(viewsets.ModelViewSet):
+class FlowViewSet(OrgScopedModelViewSet):
+    org_model = Flow
     serializer_class = FlowSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -39,9 +45,7 @@ class FlowViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Flow.objects.none()
-        qs = Flow.objects.filter(organizacion_id=self.request.user.organizacion_id)
+        qs = super().get_queryset()
         q = self.request.query_params.get("search", "").strip()
         return qs.filter(nombre__icontains=q) if q else qs
 
@@ -105,7 +109,7 @@ class FlowViewSet(viewsets.ModelViewSet):
     def publicar(self, request, pk=None, numero=None):
         flow = self.get_object()
         v = self._version(flow, numero)
-        errores = validar_grafo(v.grafo)
+        errores = validar_grafo(v.grafo, organizacion_id=flow.organizacion_id)
         if errores:
             raise ValidationError({"grafo": errores})
         with transaction.atomic():
@@ -143,7 +147,10 @@ class FlowViewSet(viewsets.ModelViewSet):
     @extend_schema(request=None, responses={200: dict})
     @action(detail=True, methods=["get"], url_path=r"versiones/(?P<numero>\d+)/validar")
     def validar(self, request, pk=None, numero=None):
-        errores = validar_grafo(self._version(self.get_object(), numero).grafo)
+        flow = self.get_object()
+        errores = validar_grafo(
+            self._version(flow, numero).grafo, organizacion_id=flow.organizacion_id
+        )
         return Response({"valido": not errores, "errores": errores})
 
     @extend_schema(request=SimularSerializer, responses={200: dict})
@@ -157,7 +164,7 @@ class FlowViewSet(viewsets.ModelViewSet):
             grafo = d["grafo"]
         else:
             v = (self._version(flow, d["numero"]) if "numero" in d else flow.versiones.first())
-            errores = validar_grafo(v.grafo)
+            errores = validar_grafo(v.grafo, organizacion_id=flow.organizacion_id)
             if errores:
                 raise ValidationError({"grafo": errores})
             grafo = v.grafo
@@ -170,16 +177,14 @@ class FlowViewSet(viewsets.ModelViewSet):
         return Response(FlowRunSerializer(qs, many=True).data)
 
 
-class FlowRunViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class FlowRunViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = FlowRun
+    org_lookup = "flow__organizacion_id"
     serializer_class = FlowRunSerializer
     permission_classes = [IsAuthenticated, require_permission(VER)]
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return FlowRun.objects.none()
-        qs = FlowRun.objects.filter(
-            flow__organizacion_id=self.request.user.organizacion_id
-        ).select_related("flow", "version")
+        qs = super().get_queryset().select_related("flow", "version")
         p = self.request.query_params
         if p.get("estado"):
             qs = qs.filter(estado=p["estado"])
@@ -196,7 +201,7 @@ class CatalogoView(APIView):
         return Response(catalogo())
 
 
-class ProcesarEventoView(APIView):
+class ProcesarEventoView(OrgScopedAPIView):
     """Entrada manual para pruebas e integración: hace lo mismo que inbox al recibir un mensaje."""
 
     permission_classes = [IsAuthenticated, require_permission(GESTIONAR)]
@@ -206,11 +211,38 @@ class ProcesarEventoView(APIView):
         s = ProcesarEventoSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
+        org = self.get_organizacion()
+
+        contacto_id = d.get("contacto_id")
+        if contacto_id is not None:
+            from apps.contacts.models import Contact
+
+            if not Contact.objects.filter(pk=contacto_id, organizacion_id=org.id).exists():
+                return Response(
+                    {"detail": "Contacto no encontrado en tu organización.", "errors": {}},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+        conversacion_id = d.get("conversacion_id")
+        if conversacion_id is not None:
+            from apps.inbox.models import Conversation
+
+            if not Conversation.objects.filter(pk=conversacion_id, organizacion_id=org.id).exists():
+                return Response(
+                    {"detail": "Conversación no encontrada en tu organización.", "errors": {}},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
         run = engine.procesar_evento(
-            request.user.organizacion, {"tipo": d["tipo"], "texto": d["texto"]},
-            contacto_id=d.get("contacto_id"), conversacion_id=d.get("conversacion_id"))
+            org,
+            {"tipo": d["tipo"], "texto": d["texto"]},
+            contacto_id=contacto_id,
+            conversacion_id=conversacion_id,
+        )
         if not run:
-            return Response({"detail": "Ningún flujo activo coincide con el evento.", "errors": {}},
-                            status=status.HTTP_404_NOT_FOUND)
+            return Response(
+                {"detail": "Ningún flujo activo coincide con el evento.", "errors": {}},
+                status=status.HTTP_404_NOT_FOUND,
+            )
         run.refresh_from_db()
         return Response(FlowRunSerializer(run).data)

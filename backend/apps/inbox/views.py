@@ -1,9 +1,15 @@
+import mimetypes
+from pathlib import Path
+
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.db import connection
 from django.db.models import F, Q
+from django.http import FileResponse
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -12,7 +18,9 @@ from rest_framework.views import APIView
 
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.models import Department, User
-from apps.core.permissions import HasPermissionCode, require_permission
+from apps.core.permissions import HasActiveOrganization, HasPermissionCode, require_permission
+from apps.core.storage import verify_inbox_attachment_signature
+from apps.core.viewsets import OrgScopedModelViewSet
 from apps.inbox.models import ACDRule, Conversation, InternalNote, Message, QuickReply, SLAPolicy
 from apps.inbox.realtime import publish_inbox_event
 from apps.inbox.serializers import (
@@ -82,7 +90,8 @@ class InboxHealthView(APIView):
         )
 
 
-class ConversationViewSet(viewsets.ModelViewSet):
+class ConversationViewSet(OrgScopedModelViewSet):
+    org_model = Conversation
     serializer_class = ConversationSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -104,13 +113,21 @@ class ConversationViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action in ("mensajes", "notas"):
             if self.request.method in ("GET", "HEAD", "OPTIONS"):
-                return [IsAuthenticated(), require_permission("inbox:conversacion:ver")()]
-            return [IsAuthenticated(), require_permission("inbox:conversacion:responder")()]
+                return [
+                    IsAuthenticated(),
+                    HasActiveOrganization(),
+                    require_permission("inbox:conversacion:ver")(),
+                ]
+            return [
+                IsAuthenticated(),
+                HasActiveOrganization(),
+                require_permission("inbox:conversacion:responder")(),
+            ]
         return super().get_permissions()
 
     def _base_visible_queryset(self):
         user = self.request.user
-        qs = Conversation.objects.filter(organizacion_id=user.organizacion_id).select_related(
+        qs = super().get_queryset().select_related(
             "canal", "departamento", "asignado_a", "sla_policy", "bot_pausado_por"
         )
         if not user.has_perm_code("inbox:conversacion:ver_todas"):
@@ -459,7 +476,8 @@ class ConversationViewSet(viewsets.ModelViewSet):
         )
 
 
-class QuickReplyViewSet(viewsets.ModelViewSet):
+class QuickReplyViewSet(OrgScopedModelViewSet):
+    org_model = QuickReply
     serializer_class = QuickReplySerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -473,11 +491,7 @@ class QuickReplyViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return QuickReply.objects.none()
-        qs = QuickReply.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("departamento")
+        qs = super().get_queryset().select_related("departamento")
         params = self.request.query_params
         categoria = params.get("categoria", "").strip()
         if categoria:
@@ -499,7 +513,7 @@ class QuickReplyViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         serializer.save(
-            organizacion=self.request.user.organizacion,
+            organizacion=self.get_organizacion(),
             creado_por=self.request.user,
         )
 
@@ -517,14 +531,15 @@ class QuickReplyViewSet(viewsets.ModelViewSet):
         conv_id = serializer.validated_data.get("conversacion_id")
         if conv_id:
             conv = Conversation.objects.filter(
-                id=conv_id, organizacion_id=request.user.organizacion_id
+                id=conv_id, organizacion_id=self.get_organizacion_id()
             ).first()
         rendered = render_quick_reply(quick_reply, conversation=conv, user=request.user)
         QuickReply.objects.filter(id=quick_reply.id).update(usos_count=F("usos_count") + 1)
         return Response({"atajo": quick_reply.atajo, "contenido_renderizado": rendered})
 
 
-class SLAPolicyViewSet(viewsets.ModelViewSet):
+class SLAPolicyViewSet(OrgScopedModelViewSet):
+    org_model = SLAPolicy
     serializer_class = SLAPolicySerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -537,17 +552,11 @@ class SLAPolicyViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return SLAPolicy.objects.none()
-        return SLAPolicy.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("departamento")
-
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
+        return super().get_queryset().select_related("departamento")
 
 
-class ACDRuleViewSet(viewsets.ModelViewSet):
+class ACDRuleViewSet(OrgScopedModelViewSet):
+    org_model = ACDRule
     serializer_class = ACDRuleSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -560,11 +569,117 @@ class ACDRuleViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return ACDRule.objects.none()
-        return ACDRule.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("departamento", "canal")
+        return super().get_queryset().select_related("departamento", "canal")
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
+
+class InboxAttachmentView(APIView):
+    """Entrega controlada de adjuntos privados de inbox y correo, aislada por organización."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: OpenApiTypes.BINARY}, tags=["Inbox"])
+    def get(self, request, mensaje_id: int):
+        raw_idx = request.query_params.get("idx")
+        idx: int | None = None
+        if raw_idx is not None and raw_idx != "":
+            try:
+                idx = int(raw_idx)
+                if idx < 0:
+                    raise ValueError
+            except ValueError:
+                return Response(
+                    {"detail": "Índice de adjunto inválido."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+        msg = (
+            Message.objects.unscoped()
+            .select_related("organizacion", "conversacion")
+            .filter(pk=mensaje_id)
+            .first()
+        )
+
+        user = getattr(request, "user", None)
+        if user is not None and user.is_authenticated:
+            if not user.organizacion_id:
+                return Response(
+                    {"detail": "Tu cuenta no está asociada a una organización."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if not user.organizacion.activo:
+                return Response(
+                    {"detail": "Tu organización se encuentra suspendida."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if not user.has_perm_code("inbox:conversacion:ver"):
+                return Response(
+                    {"detail": "No tienes permisos para acceder a adjuntos de la bandeja."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if not msg or msg.organizacion_id != user.organizacion_id:
+                return Response(
+                    {"detail": "Adjunto no encontrado."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            if not user.has_perm_code("inbox:conversacion:ver_todas"):
+                conv = msg.conversacion
+                dept_ids = set(user.departamentos.values_list("id", flat=True))
+                allowed = conv.asignado_a_id == user.id or (
+                    conv.asignado_a_id is None
+                    and (conv.departamento_id is None or conv.departamento_id in dept_ids)
+                )
+                if not allowed:
+                    return Response(
+                        {"detail": "Adjunto no encontrado."},
+                        status=status.HTTP_404_NOT_FOUND,
+                    )
+        else:
+            sig = (request.query_params.get("sig") or "").strip()
+            if not sig:
+                return Response(
+                    {"detail": "Autenticación o firma temporal requerida."},
+                    status=status.HTTP_401_UNAUTHORIZED,
+                )
+            if not msg or not verify_inbox_attachment_signature(
+                sig,
+                mensaje_id=mensaje_id,
+                organizacion_id=msg.organizacion_id,
+                idx=idx,
+            ):
+                return Response(
+                    {"detail": "Firma de adjunto inválida o expirada."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+            if not msg.organizacion.activo:
+                return Response(
+                    {"detail": "Tu organización se encuentra suspendida."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+        if idx is not None:
+            attachments = (msg.metadata or {}).get("attachments") or []
+            if not isinstance(attachments, list) or idx >= len(attachments):
+                return Response({"detail": "Adjunto no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+            att = attachments[idx] or {}
+            rel_path = str(att.get("path") or "").lstrip("/")
+            if not rel_path or not default_storage.exists(rel_path):
+                return Response({"detail": "Archivo no disponible."}, status=status.HTTP_404_NOT_FOUND)
+            media_root = Path(settings.MEDIA_ROOT).resolve()
+            resolved = Path(default_storage.path(rel_path)).resolve()
+            if not resolved.is_relative_to(media_root):
+                return Response({"detail": "Ruta inválida."}, status=status.HTTP_403_FORBIDDEN)
+            fh = default_storage.open(rel_path, "rb")
+            filename = Path(str(att.get("filename") or resolved.name)).name
+            ctype = str(att.get("mime") or "") or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+        else:
+            if not msg.archivo or not default_storage.exists(msg.archivo.name):
+                return Response({"detail": "Archivo no disponible."}, status=status.HTTP_404_NOT_FOUND)
+            fh = msg.archivo.open("rb")
+            filename = Path(msg.archivo.name).name
+            ctype = msg.media_mime or mimetypes.guess_type(filename)[0] or "application/octet-stream"
+
+        resp = FileResponse(fh, content_type=ctype)
+        resp["Content-Disposition"] = f'inline; filename="{filename}"'
+        resp["X-Content-Type-Options"] = "nosniff"
+        resp["Cache-Control"] = "private, max-age=300"
+        return resp

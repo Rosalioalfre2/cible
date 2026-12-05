@@ -61,6 +61,13 @@ class SequenceStepSerializer(serializers.ModelSerializer):
         model = SequenceStep
         fields = ["orden", "espera_horas", "plantilla", "mensaje"]
 
+    def validate_plantilla(self, plantilla):
+        request = self.context.get("request")
+        if plantilla and request and request.user.organizacion_id:
+            if plantilla.organizacion_id != request.user.organizacion_id:
+                raise serializers.ValidationError("Plantilla inválida.")
+        return plantilla
+
 
 class SequenceSerializer(serializers.ModelSerializer):
     pasos = SequenceStepSerializer(many=True)
@@ -73,6 +80,16 @@ class SequenceSerializer(serializers.ModelSerializer):
         if canal.organizacion_id != self.context["request"].user.organizacion_id:
             raise serializers.ValidationError("Canal inválido.")
         return canal
+
+    def validate(self, attrs):
+        org_id = self.context["request"].user.organizacion_id
+        for paso in attrs.get("pasos", []):
+            plantilla = paso.get("plantilla")
+            if plantilla and plantilla.organizacion_id != org_id:
+                raise serializers.ValidationError(
+                    {"pasos": "Una de las plantillas no pertenece a tu organización."}
+                )
+        return attrs
 
     def create(self, validated):
         pasos = validated.pop("pasos")

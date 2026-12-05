@@ -14,10 +14,10 @@ from django.test import RequestFactory, override_settings
 from django.utils import timezone
 from PIL import Image
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.channels.meta import compute_meta_hmac_signature
 from apps.channels.models import Channel, OutboundCapture
+from apps.core.authentication import emitir_refresh_token
 from apps.core.models import Department, Organization, Role, User
 from apps.inbox.models import ACDRule, Conversation, InternalNote, Message, QuickReply, SLAPolicy
 from apps.inbox.realtime import publish_inbox_event, subscribe_local
@@ -152,7 +152,7 @@ def test_e2e_captura_signed_webhook_to_message_notify_sse_and_captured_reply(inb
             sig = compute_meta_hmac_signature(raw, "wa-hmac-secret-2026")
 
             r_wh = _client().post(
-                "/api/channels/webhooks/meta/",
+                f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
                 data=raw,
                 content_type="application/json",
                 HTTP_X_HUB_SIGNATURE_256=sig,
@@ -236,8 +236,8 @@ def test_sse_asgi_endpoint_auth_and_live_streaming(inbox_env):
     asesor1 = inbox_env["asesor1"]
     asesor2 = inbox_env["asesor2"]
     org = inbox_env["org"]
-    access_admin = str(RefreshToken.for_user(admin).access_token)
-    access_asesor2 = str(RefreshToken.for_user(asesor2).access_token)
+    access_admin = str(emitir_refresh_token(admin).access_token)
+    access_asesor2 = str(emitir_refresh_token(asesor2).access_token)
 
     async def _run():
         # Sin token -> 401

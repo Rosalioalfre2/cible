@@ -3,6 +3,7 @@ from django.db import models
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import Organization
+from apps.core.tenancy import OrgScopedManager
 
 
 class Flow(models.Model):
@@ -21,6 +22,7 @@ class Flow(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -51,6 +53,8 @@ class FlowVersion(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     publicada_en = models.DateTimeField(null=True, blank=True)
 
+    objects = OrgScopedManager(org_field="flow__organizacion_id")
+
     class Meta:
         verbose_name = "Versión de flujo"
         verbose_name_plural = "Versiones de flujo"
@@ -80,6 +84,8 @@ class FlowRun(models.Model):
     error = models.CharField(max_length=300, blank=True, default="")
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
+
+    objects = OrgScopedManager(org_field="flow__organizacion_id")
 
     class Meta:
         verbose_name = "Ejecución de flujo"

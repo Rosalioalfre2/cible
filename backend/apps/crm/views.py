@@ -2,7 +2,7 @@ from django.db import transaction
 from django.db.models import Count, Prefetch, Q
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -13,6 +13,7 @@ from apps.contacts.validators import parse_flexible_date
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.models import Department, User
 from apps.core.permissions import HasPermissionCode
+from apps.core.viewsets import OrgScopedModelViewSet
 from apps.crm.models import (
     ActivityType,
     Board,
@@ -98,7 +99,8 @@ def _apply_case_filters(qs, params, user):
     return qs.distinct()
 
 
-class BoardViewSet(viewsets.ModelViewSet):
+class BoardViewSet(OrgScopedModelViewSet):
+    org_model = Board
     serializer_class = BoardSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -113,10 +115,9 @@ class BoardViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Board.objects.none()
         qs = (
-            Board.objects.filter(organizacion_id=self.request.user.organizacion_id)
+            super()
+            .get_queryset()
             .select_related("departamento_responsable")
             .prefetch_related("etapas")
             .annotate(casos_count=Count("casos", distinct=True))
@@ -125,9 +126,6 @@ class BoardViewSet(viewsets.ModelViewSet):
         if activo in ("true", "false"):
             qs = qs.filter(activo=(activo == "true"))
         return qs.order_by("-es_predeterminado", "nombre", "id")
-
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
     def destroy(self, request, *args, **kwargs):
         board = self.get_object()
@@ -215,7 +213,10 @@ class BoardViewSet(viewsets.ModelViewSet):
         )
 
 
-class BoardStageViewSet(viewsets.ModelViewSet):
+class BoardStageViewSet(OrgScopedModelViewSet):
+    org_model = BoardStage
+    org_lookup = "tablero__organizacion_id"
+    org_auto_assign = False
     serializer_class = BoardStageSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -228,11 +229,7 @@ class BoardStageViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return BoardStage.objects.none()
-        qs = BoardStage.objects.filter(
-            tablero__organizacion_id=self.request.user.organizacion_id
-        ).annotate(casos_count=Count("casos"))
+        qs = super().get_queryset().annotate(casos_count=Count("casos"))
         tablero = self.request.query_params.get("tablero")
         if tablero:
             qs = qs.filter(tablero_id=tablero)
@@ -248,7 +245,8 @@ class BoardStageViewSet(viewsets.ModelViewSet):
         return super().destroy(request, *args, **kwargs)
 
 
-class ActivityTypeViewSet(viewsets.ModelViewSet):
+class ActivityTypeViewSet(OrgScopedModelViewSet):
+    org_model = ActivityType
     serializer_class = ActivityTypeSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -261,19 +259,15 @@ class ActivityTypeViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return ActivityType.objects.none()
-        qs = ActivityType.objects.filter(organizacion_id=self.request.user.organizacion_id)
+        qs = super().get_queryset()
         activo = self.request.query_params.get("activo")
         if activo in ("true", "false"):
             qs = qs.filter(activo=(activo == "true"))
         return qs.order_by("orden", "nombre", "id")
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
-
-class CaseViewSet(viewsets.ModelViewSet):
+class CaseViewSet(OrgScopedModelViewSet):
+    org_model = Case
     serializer_class = CaseSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -302,10 +296,9 @@ class CaseViewSet(viewsets.ModelViewSet):
         return super().get_permissions()
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Case.objects.none()
         qs = (
-            Case.objects.filter(organizacion_id=self.request.user.organizacion_id)
+            super()
+            .get_queryset()
             .select_related(
                 "tablero",
                 "etapa",
@@ -608,7 +601,8 @@ class CaseViewSet(viewsets.ModelViewSet):
         return Response(events)
 
 
-class CaseActivityViewSet(viewsets.ModelViewSet):
+class CaseActivityViewSet(OrgScopedModelViewSet):
+    org_model = CaseActivity
     serializer_class = CaseActivitySerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -624,11 +618,9 @@ class CaseActivityViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return CaseActivity.objects.none()
-        qs = CaseActivity.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("caso", "tipo", "asignado_a", "creado_por", "completada_por")
+        qs = super().get_queryset().select_related(
+            "caso", "tipo", "asignado_a", "creado_por", "completada_por"
+        )
 
         caso = self.request.query_params.get("caso")
         if caso:
@@ -762,7 +754,8 @@ class CaseActivityViewSet(viewsets.ModelViewSet):
         return Response(CaseActivitySerializer(activity).data)
 
 
-class CaseNoteViewSet(viewsets.ModelViewSet):
+class CaseNoteViewSet(OrgScopedModelViewSet):
+    org_model = CaseNote
     serializer_class = CaseNoteSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -775,17 +768,11 @@ class CaseNoteViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return CaseNote.objects.none()
-        qs = (
-            CaseNote.objects.filter(organizacion_id=self.request.user.organizacion_id)
-            .select_related("autor", "caso")
-            .prefetch_related("menciones")
-        )
+        qs = super().get_queryset().select_related("autor", "caso").prefetch_related("menciones")
         caso = self.request.query_params.get("caso")
         if caso:
             qs = qs.filter(caso_id=caso)
         return qs
 
     def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion, autor=self.request.user)
+        serializer.save(organizacion=self.get_organizacion(), autor=self.request.user)

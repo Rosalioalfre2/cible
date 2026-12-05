@@ -1,6 +1,8 @@
 from django.conf import settings
 from procrastinate.contrib.django import app
 
+from apps.core.tenancy import org_context
+
 from .models import FlowRun
 
 
@@ -8,13 +10,27 @@ from .models import FlowRun
 def ejecutar_run_task(run_id: int, entrada: str | None = None):
     from .engine import ejecutar_run
 
-    run = FlowRun.objects.select_related("flow", "version").filter(pk=run_id).first()
-    if not run or run.estado in (FlowRun.Estado.COMPLETADO, FlowRun.Estado.DERIVADO,
-                                 FlowRun.Estado.ERROR):
+    run = (
+        FlowRun.objects.unscoped()
+        .select_related("flow", "flow__organizacion", "version")
+        .filter(pk=run_id)
+        .first()
+    )
+    if not run or run.estado in (
+        FlowRun.Estado.COMPLETADO,
+        FlowRun.Estado.DERIVADO,
+        FlowRun.Estado.ERROR,
+    ):
         return
-    ejecutar_run(run, entrada=entrada)
-    if run.estado == FlowRun.Estado.ESPERANDO and run.esperando == "espera" and run.reanudar_en:
-        encolar(run.id, delay=max(0, int((run.reanudar_en - run.actualizado_en).total_seconds())))
+    if not run.flow.organizacion.activo:
+        return
+    with org_context(run.flow.organizacion):
+        ejecutar_run(run, entrada=entrada)
+        if run.estado == FlowRun.Estado.ESPERANDO and run.esperando == "espera" and run.reanudar_en:
+            encolar(
+                run.id,
+                delay=max(0, int((run.reanudar_en - run.actualizado_en).total_seconds())),
+            )
 
 
 def encolar(run_id: int, entrada: str | None = None, delay: int = 0):

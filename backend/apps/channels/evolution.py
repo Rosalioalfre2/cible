@@ -37,12 +37,17 @@ class EvolutionAPIClient:
         timeout: float = 15.0,
     ):
         self.channel = channel
+        self.uses_shared_server = channel.uses_shared_evolution
         self.base_url = (
             channel.api_base_url
             or os.getenv("EVOLUTION_API_URL", "http://evolution:8080")
         ).rstrip("/")
         self.api_key = channel.access_token or os.getenv("EVOLUTION_API_KEY", "")
-        self.instance_name = channel.external_id or f"crm_ch_{channel.id}"
+        canonical = channel.shared_evolution_instance_name
+        if self.uses_shared_server:
+            self.instance_name = canonical
+        else:
+            self.instance_name = channel.external_id or canonical
         self._http_client = http_client
         self.timeout = timeout
 
@@ -104,6 +109,11 @@ class EvolutionAPIClient:
         except EvolutionAPIError as exc:
             if "403" not in str(exc):  # 403 = la instancia ya existe: solo actualizamos el webhook
                 raise
+            org_prefix = f"org_{self.channel.organizacion_id}_"
+            if self.uses_shared_server and not self.instance_name.startswith(org_prefix):
+                raise EvolutionAPIError(
+                    "Nombre de instancia Evolution no autorizado para esta organización."
+                ) from exc
             if webhook_url:
                 self.set_webhook(webhook_url, evolution_webhook_secret(self.channel))
             return {"instance": {"instanceName": self.instance_name, "status": "exists"}}

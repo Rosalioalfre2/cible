@@ -4,7 +4,7 @@ from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -48,6 +48,7 @@ from apps.contacts.services import (
 )
 from apps.core.audit import obtener_ip_cliente, registrar_evento_seguridad
 from apps.core.permissions import HasPermissionCode
+from apps.core.viewsets import OrgScopedModelViewSet
 
 
 def _compute_contact_360_crm_data(contact: Contact) -> tuple[list[dict], list[dict], dict]:
@@ -143,7 +144,8 @@ def _compute_contact_360_crm_data(contact: Contact) -> tuple[list[dict], list[di
     }
 
 
-class AlliedOrganizationViewSet(viewsets.ModelViewSet):
+class AlliedOrganizationViewSet(OrgScopedModelViewSet):
+    org_model = AlliedOrganization
     serializer_class = AlliedOrganizationSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -156,11 +158,9 @@ class AlliedOrganizationViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return AlliedOrganization.objects.none()
-        qs = AlliedOrganization.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).annotate(contactos_count=Count("contactos", filter=Q(contactos__activo=True)))
+        qs = super().get_queryset().annotate(
+            contactos_count=Count("contactos", filter=Q(contactos__activo=True))
+        )
 
         search = self.request.query_params.get("search", "").strip()
         if search:
@@ -178,11 +178,9 @@ class AlliedOrganizationViewSet(viewsets.ModelViewSet):
             qs = qs.filter(activo=(activo == "true"))
         return qs.order_by("nombre", "id")
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
-
-class ContactTagViewSet(viewsets.ModelViewSet):
+class ContactTagViewSet(OrgScopedModelViewSet):
+    org_model = ContactTag
     serializer_class = ContactTagSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -195,21 +193,17 @@ class ContactTagViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return ContactTag.objects.none()
-        qs = ContactTag.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).annotate(contactos_count=Count("contactos", filter=Q(contactos__activo=True)))
+        qs = super().get_queryset().annotate(
+            contactos_count=Count("contactos", filter=Q(contactos__activo=True))
+        )
         search = self.request.query_params.get("search", "").strip()
         if search:
             qs = qs.filter(Q(nombre__icontains=search) | Q(descripcion__icontains=search))
         return qs.order_by("nombre", "id")
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
-
-class CustomFieldDefinitionViewSet(viewsets.ModelViewSet):
+class CustomFieldDefinitionViewSet(OrgScopedModelViewSet):
+    org_model = CustomFieldDefinition
     serializer_class = CustomFieldDefinitionSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -222,11 +216,7 @@ class CustomFieldDefinitionViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return CustomFieldDefinition.objects.none()
-        qs = CustomFieldDefinition.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        )
+        qs = super().get_queryset()
         entidad = self.request.query_params.get("entidad", "").strip()
         if entidad:
             qs = qs.filter(entidad=entidad)
@@ -235,11 +225,9 @@ class CustomFieldDefinitionViewSet(viewsets.ModelViewSet):
             qs = qs.filter(activo=(activo == "true"))
         return qs.order_by("entidad", "orden", "id")
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
-
-class ContactViewSet(viewsets.ModelViewSet):
+class ContactViewSet(OrgScopedModelViewSet):
+    org_model = Contact
     serializer_class = ContactSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -259,10 +247,9 @@ class ContactViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Contact.objects.none()
         qs = (
-            Contact.objects.filter(organizacion_id=self.request.user.organizacion_id)
+            super()
+            .get_queryset()
             .select_related("organizacion_aliada", "propietario")
             .prefetch_related("etiquetas")
         )
@@ -539,9 +526,10 @@ class ContactViewSet(viewsets.ModelViewSet):
         return response
 
 
-class HabeasDataRequestViewSet(viewsets.ModelViewSet):
+class HabeasDataRequestViewSet(OrgScopedModelViewSet):
     """Bandeja y flujo completo de solicitudes ARCO / Habeas Data."""
 
+    org_model = HabeasDataRequest
     serializer_class = HabeasDataRequestSerializer
     http_method_names = ["get", "post", "head", "options"]
     permission_classes = [IsAuthenticated, HasPermissionCode]
@@ -558,11 +546,9 @@ class HabeasDataRequestViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return HabeasDataRequest.objects.none()
-        qs = HabeasDataRequest.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("contacto", "solicitado_por", "aprobado_por", "ejecutado_por")
+        qs = super().get_queryset().select_related(
+            "contacto", "solicitado_por", "aprobado_por", "ejecutado_por"
+        )
 
         tipo = self.request.query_params.get("tipo", "").strip()
         if tipo:

@@ -3,6 +3,8 @@ from simple_history.models import HistoricalRecords
 
 from apps.channels.models import Channel
 from apps.core.models import Department, Organization, User
+from apps.core.storage import org_inbox_attachment_upload_to
+from apps.core.tenancy import OrgScopedManager
 
 
 class SLAPolicy(models.Model):
@@ -39,6 +41,7 @@ class SLAPolicy(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -86,6 +89,8 @@ class ACDRule(models.Model):
     activo = models.BooleanField(default=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Regla ACD"
@@ -189,6 +194,7 @@ class Conversation(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -246,7 +252,7 @@ class Message(models.Model):
         max_length=24, choices=TipoMensaje.choices, default=TipoMensaje.TEXT
     )
     contenido = models.TextField(blank=True, default="")
-    archivo = models.FileField(upload_to="inbox/attachments/%Y/%m/", blank=True, null=True)
+    archivo = models.FileField(upload_to=org_inbox_attachment_upload_to, blank=True, null=True)
     media_url = models.URLField(max_length=1000, blank=True, default="")
     media_mime = models.CharField(max_length=120, blank=True, default="")
     autor_usuario = models.ForeignKey(
@@ -264,6 +270,8 @@ class Message(models.Model):
     error_detalle = models.TextField(blank=True, default="")
     metadata = models.JSONField(default=dict, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Mensaje"
@@ -299,6 +307,8 @@ class InternalNote(models.Model):
     )
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Nota Interna"
@@ -337,6 +347,8 @@ class QuickReply(models.Model):
     usos_count = models.PositiveIntegerField(default=0)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Respuesta Rápida"

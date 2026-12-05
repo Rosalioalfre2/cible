@@ -6,6 +6,7 @@ from simple_history.models import HistoricalRecords
 
 from apps.core.crypto import decrypt_secret, encrypt_secret, mask_secret
 from apps.core.models import Department, Organization
+from apps.core.tenancy import OrgScopedManager
 
 
 class Channel(models.Model):
@@ -74,6 +75,7 @@ class Channel(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -84,6 +86,25 @@ class Channel(models.Model):
             models.Index(fields=["organizacion", "tipo", "activo"]),
             models.Index(fields=["tipo", "external_id"]),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tipo", "external_id"],
+                condition=~models.Q(external_id=""),
+                name="uniq_channel_tipo_external_id_non_empty",
+            ),
+        ]
+
+    @property
+    def uses_shared_evolution(self) -> bool:
+        """True si el canal WhatsApp QR usa el servidor Evolution compartido por entorno."""
+        return self.tipo == self.TipoCanal.WHATSAPP_QR and (
+            not self.api_base_url or not self._access_token_enc
+        )
+
+    @property
+    def shared_evolution_instance_name(self) -> str:
+        """Nombre de instancia canónico y aislado por organización para Evolution compartido."""
+        return f"org_{self.organizacion_id}_ch_{self.pk}"
 
     def save(self, *args, **kwargs):
         if not self.webhook_public_token:
@@ -177,6 +198,8 @@ class WebhookEventLog(models.Model):
     payload = models.JSONField(default=dict, blank=True)
     recibido_en = models.DateTimeField(auto_now_add=True, db_index=True)
 
+    objects = OrgScopedManager()
+
     class Meta:
         verbose_name = "Log de Webhook"
         verbose_name_plural = "Logs de Webhooks"
@@ -216,6 +239,8 @@ class OutboundCapture(models.Model):
     conversacion_id_ref = models.BigIntegerField(null=True, blank=True, db_index=True)
     mensaje_id_ref = models.BigIntegerField(null=True, blank=True, db_index=True)
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Envío Saliente / Captura"
@@ -296,6 +321,7 @@ class EmailAccount(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -382,6 +408,7 @@ class EmailTemplate(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:

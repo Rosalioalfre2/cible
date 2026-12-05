@@ -5,6 +5,7 @@ from apps.inbox.sse import inbox_sse_stream_view
 from apps.inbox.views import (
     ACDRuleViewSet,
     ConversationViewSet,
+    InboxAttachmentView,
     InboxHealthView,
     QuickReplyViewSet,
     SLAPolicyViewSet,
@@ -19,5 +20,6 @@ router.register("acd-rules", ACDRuleViewSet, basename="acd-rules")
 urlpatterns = [
     path("health/", InboxHealthView.as_view(), name="inbox-health"),
     path("stream/", inbox_sse_stream_view, name="inbox-sse-stream"),
+    path("adjuntos/<int:mensaje_id>/", InboxAttachmentView.as_view(), name="inbox-adjunto"),
     path("", include(router.urls)),
 ]

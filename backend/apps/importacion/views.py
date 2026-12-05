@@ -2,14 +2,14 @@ from drf_spectacular.utils import extend_schema
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from apps.core.permissions import HasPermissionCode
+from apps.core.viewsets import OrgScopedAPIView
 from apps.importacion.serializers import ImportarDatosSerializer
 from apps.importacion.services import importar_datos
 
 
-class ImportarDatosView(APIView):
+class ImportarDatosView(OrgScopedAPIView):
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code = "importacion:datos:importar"
     parser_classes = [MultiPartParser, FormParser]
@@ -22,7 +22,7 @@ class ImportarDatosView(APIView):
         d = s.validated_data
         return Response(
             importar_datos(
-                organizacion=request.user.organizacion,
+                organizacion=self.get_organizacion(),
                 usuario=request.user,
                 contactos=d.get("contactos"),
                 embudos=d.get("embudos"),

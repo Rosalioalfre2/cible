@@ -6,7 +6,6 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from rest_framework.views import APIView
 
 from apps.campaigns import services
 from apps.campaigns.models import Campaign, CsatResponse, CsatSettings, Sequence, Template
@@ -24,43 +23,36 @@ from apps.campaigns.serializers import (
 from apps.channels.models import Channel
 from apps.contacts.models import Contact
 from apps.core.permissions import HasPermissionCode
+from apps.core.viewsets import (
+    OrgScopedAPIView,
+    OrgScopedMixin,
+    OrgScopedModelViewSet,
+    OrgScopedReadOnlyModelViewSet,
+)
 
 VER, GESTIONAR = "campanas:campana:ver", "campanas:campana:gestionar"
 
 
-class _OrgViewSet(viewsets.ModelViewSet):
-    model = None
+class _OrgViewSet(OrgScopedModelViewSet):
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
         "list": VER, "retrieve": VER, "create": GESTIONAR, "update": GESTIONAR,
         "partial_update": GESTIONAR, "destroy": GESTIONAR,
     }
 
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return self.model.objects.none()
-        return self.model.objects.filter(organizacion_id=self.request.user.organizacion_id)
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
-
-
-class TemplateViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class TemplateViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = Template
     serializer_class = TemplateSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {"list": VER, "retrieve": VER, "sincronizar": GESTIONAR}
-
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Template.objects.none()
-        return Template.objects.filter(organizacion_id=self.request.user.organizacion_id)
 
     @action(detail=False, methods=["post"], url_path="sincronizar")
     def sincronizar(self, request):
         canal = get_object_or_404(
             Channel,
             pk=request.data.get("canal"),
-            organizacion_id=request.user.organizacion_id,
+            organizacion_id=self.get_organizacion_id(),
             tipo=Channel.TipoCanal.WHATSAPP_CLOUD,
         )
         return Response(services.sincronizar_plantillas(canal))
@@ -126,21 +118,14 @@ class SequenceViewSet(_OrgViewSet):
         return Response({"inscritos": contactos.count()}, status=status.HTTP_200_OK)
 
 
-class CsatViewSet(mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+class CsatViewSet(OrgScopedMixin, mixins.CreateModelMixin, mixins.ListModelMixin, viewsets.GenericViewSet):
+    org_model = CsatResponse
     serializer_class = CsatSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {"list": "reportes:tablero:ver", "create": "inbox:conversacion:responder"}
 
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return CsatResponse.objects.none()
-        return CsatResponse.objects.filter(organizacion_id=self.request.user.organizacion_id)
 
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
-
-
-class ConfigView(APIView):
+class ConfigView(OrgScopedAPIView):
     """Límites anti-ban (mensajes por minuto, reintentos) editables en BD."""
 
     permission_classes = [IsAuthenticated, HasPermissionCode]
@@ -148,18 +133,18 @@ class ConfigView(APIView):
     serializer_class = CampaignSettingsSerializer
 
     def get(self, request):
-        cfg = services.config_org(request.user.organizacion)
+        cfg = services.config_org(self.get_organizacion())
         return Response(CampaignSettingsSerializer(cfg).data)
 
     def put(self, request):
-        cfg = services.config_org(request.user.organizacion)
+        cfg = services.config_org(self.get_organizacion())
         s = CampaignSettingsSerializer(cfg, data=request.data, partial=True)
         s.is_valid(raise_exception=True)
         s.save()
         return Response(s.data)
 
 
-class CsatConfigView(APIView):
+class CsatConfigView(OrgScopedAPIView):
     """Encuesta CSAT automática: activar, texto y plantilla, en BD."""
 
     permission_classes = [IsAuthenticated, HasPermissionCode]
@@ -167,7 +152,7 @@ class CsatConfigView(APIView):
     serializer_class = CsatSettingsSerializer
 
     def _cfg(self, request):
-        return CsatSettings.objects.get_or_create(organizacion=request.user.organizacion)[0]
+        return CsatSettings.objects.get_or_create(organizacion=self.get_organizacion())[0]
 
     def get(self, request):
         return Response(CsatSettingsSerializer(self._cfg(request), context={"request": request}).data)
@@ -187,7 +172,7 @@ _PARAMS_FECHA = [
 ]
 
 
-class ReporteView(APIView):
+class ReporteView(OrgScopedAPIView):
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code = "reportes:tablero:ver"
     funcion = None
@@ -199,7 +184,7 @@ class ReporteView(APIView):
             hasta = date.fromisoformat(request.query_params["hasta"]) if "hasta" in request.query_params else None
         except ValueError:
             return Response({"detail": "Fechas en formato ISO (YYYY-MM-DD)."}, status=400)
-        return Response(type(self).funcion(request.user.organizacion, desde, hasta))
+        return Response(type(self).funcion(self.get_organizacion(), desde, hasta))
 
 
 @extend_schema(responses=ReporteSLASerializer)

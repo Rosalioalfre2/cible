@@ -6,6 +6,8 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.channels.models import Channel
+from apps.core.models import Organization
+from apps.core.tenancy import org_context
 from apps.social import graph
 from apps.social.models import TIPOS_SOCIALES, Comment, CommentRule, ScheduledPost
 
@@ -111,23 +113,29 @@ def regla_aplicable(comentario: Comment) -> CommentRule | None:
 
 
 def aplicar_reglas(comentario_id: int) -> None:
-    c = Comment.objects.select_related("canal", "organizacion").filter(pk=comentario_id).first()
-    if not c or c.regla_id or c.estado != Comment.Estado.VISIBLE:
+    c = (
+        Comment.objects.unscoped()
+        .select_related("canal", "organizacion")
+        .filter(pk=comentario_id)
+        .first()
+    )
+    if not c or not c.organizacion.activo or c.regla_id or c.estado != Comment.Estado.VISIBLE:
         return
-    r = regla_aplicable(c)
-    if not r:
-        return
-    c.regla = r
-    c.save(update_fields=["regla"])
-    if r.accion == CommentRule.Accion.RESPONDER and r.respuesta_texto:
-        responder_comentario(c, r.respuesta_texto)
-    elif r.accion == CommentRule.Accion.OCULTAR:
-        moderar(c, "ocultar")
-    if r.enviar_dm and r.dm_texto and c.autor_external_id:
-        res = graph.mensaje_privado(c.canal, c.external_id, r.dm_texto)
-        if res.ok:
-            c.dm_enviado_en = timezone.now()
-            c.save(update_fields=["dm_enviado_en"])
+    with org_context(c.organizacion):
+        r = regla_aplicable(c)
+        if not r:
+            return
+        c.regla = r
+        c.save(update_fields=["regla"])
+        if r.accion == CommentRule.Accion.RESPONDER and r.respuesta_texto:
+            responder_comentario(c, r.respuesta_texto)
+        elif r.accion == CommentRule.Accion.OCULTAR:
+            moderar(c, "ocultar")
+        if r.enviar_dm and r.dm_texto and c.autor_external_id:
+            res = graph.mensaje_privado(c.canal, c.external_id, r.dm_texto)
+            if res.ok:
+                c.dm_enviado_en = timezone.now()
+                c.save(update_fields=["dm_enviado_en"])
 
 
 # ---------- Moderación ----------
@@ -169,35 +177,48 @@ def publicar_post(post_id: int) -> bool:
     """Reclama la publicación (skip_locked), la envía y aplica reintentos con backoff lineal."""
     with transaction.atomic():
         post = (
-            ScheduledPost.objects.select_for_update(skip_locked=True)
-            .select_related("canal", "canal__organizacion")
-            .filter(pk=post_id, estado=ScheduledPost.Estado.PROGRAMADA).first()
+            ScheduledPost.objects.unscoped()
+            .select_for_update(skip_locked=True)
+            .select_related("canal", "organizacion", "canal__organizacion")
+            .filter(
+                pk=post_id,
+                estado=ScheduledPost.Estado.PROGRAMADA,
+                organizacion__estado=Organization.Estado.ACTIVA,
+            )
+            .first()
         )
         if not post:
             return False
         post.estado = ScheduledPost.Estado.PUBLICANDO
         post.intentos += 1
         post.save(update_fields=["estado", "intentos"])
-    if getattr(settings, "OUTBOUND_MODE", "captura") == "live" and post.adjunto and not getattr(settings, "PUBLIC_BASE_URL", ""):
-        res = graph.GraphResult(False, error="Falta PUBLIC_BASE_URL para exponer el adjunto a Meta.")
-    else:
-        res = graph.publicar(post.canal, post.texto, _media_url(post), post.adjunto_tipo)
-    if res.ok:
-        post.estado, post.external_post_id = ScheduledPost.Estado.PUBLICADA, res.external_id
-        post.publicada_en, post.ultimo_error = timezone.now(), ""
-    else:
-        post.ultimo_error = res.error[:1000]
-        if post.intentos < post.max_intentos:
-            post.estado = ScheduledPost.Estado.PROGRAMADA
-            post.programada_en = timezone.now() + timedelta(minutes=BACKOFF_MINUTOS * post.intentos)
+    with org_context(post.organizacion):
+        if getattr(settings, "OUTBOUND_MODE", "captura") == "live" and post.adjunto and not getattr(settings, "PUBLIC_BASE_URL", ""):
+            res = graph.GraphResult(False, error="Falta PUBLIC_BASE_URL para exponer el adjunto a Meta.")
         else:
-            post.estado = ScheduledPost.Estado.FALLIDA
-    post.save(update_fields=["estado", "external_post_id", "publicada_en", "ultimo_error", "programada_en"])
-    return res.ok
+            res = graph.publicar(post.canal, post.texto, _media_url(post), post.adjunto_tipo)
+        if res.ok:
+            post.estado, post.external_post_id = ScheduledPost.Estado.PUBLICADA, res.external_id
+            post.publicada_en, post.ultimo_error = timezone.now(), ""
+        else:
+            post.ultimo_error = res.error[:1000]
+            if post.intentos < post.max_intentos:
+                post.estado = ScheduledPost.Estado.PROGRAMADA
+                post.programada_en = timezone.now() + timedelta(minutes=BACKOFF_MINUTOS * post.intentos)
+            else:
+                post.estado = ScheduledPost.Estado.FALLIDA
+        post.save(update_fields=["estado", "external_post_id", "publicada_en", "ultimo_error", "programada_en"])
+        return res.ok
 
 
 def publicar_vencidas() -> int:
-    ids = ScheduledPost.objects.filter(
-        estado=ScheduledPost.Estado.PROGRAMADA, programada_en__lte=timezone.now()
-    ).values_list("id", flat=True)
+    ids = (
+        ScheduledPost.objects.unscoped()
+        .filter(
+            estado=ScheduledPost.Estado.PROGRAMADA,
+            programada_en__lte=timezone.now(),
+            organizacion__estado=Organization.Estado.ACTIVA,
+        )
+        .values_list("id", flat=True)
+    )
     return sum(publicar_post(i) for i in list(ids))

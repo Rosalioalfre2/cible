@@ -475,11 +475,21 @@ def import_contacts_file(
     }
 
 
-def etiquetar_contacto(contacto_id: int | None, etiqueta: str) -> None:
-    """Asigna la etiqueta al contacto (la crea si no existe). Sin contacto vinculado no hace nada."""
+def etiquetar_contacto(
+    contacto_id: int | None,
+    etiqueta: str,
+    *,
+    organizacion_id: int | None = None,
+) -> None:
+    """Asigna la etiqueta al contacto (la crea si no existe). Valida pertenencia a organización."""
     nombre = (etiqueta or "").strip()[:60]
-    contact = Contact.objects.filter(pk=contacto_id).first() if contacto_id else None
-    if not (contact and nombre):
+    if not (contacto_id and nombre):
+        return
+    qs = Contact.objects.select_related("organizacion").filter(pk=contacto_id)
+    if organizacion_id is not None:
+        qs = qs.filter(organizacion_id=organizacion_id)
+    contact = qs.first()
+    if not contact or not contact.organizacion.activo:
         return
     tag, _ = ContactTag.objects.get_or_create(organizacion_id=contact.organizacion_id, nombre=nombre)
     contact.etiquetas.add(tag)

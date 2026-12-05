@@ -122,7 +122,8 @@ class EvolutionQRAdapter(BaseChannelAdapter):
             self.channel.api_base_url or os.getenv("EVOLUTION_API_URL", "http://evolution:8080")
         ).rstrip("/")
         api_key = self.channel.access_token or os.getenv("EVOLUTION_API_KEY", "")
-        instance = self.channel.external_id or f"crm_ch_{self.channel.id}"
+        canonical = self.channel.shared_evolution_instance_name
+        instance = canonical if self.channel.uses_shared_evolution else (self.channel.external_id or canonical)
         headers = {"Content-Type": "application/json"}
         if api_key:
             headers["apikey"] = api_key

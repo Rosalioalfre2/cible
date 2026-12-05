@@ -578,9 +578,9 @@ def _anonymize_cross_app_data(contact: Contact) -> dict:
     if flows_models:
         FlowRun = getattr(flows_models, "FlowRun", None)
         if FlowRun:
-            flow_runs_cleared = FlowRun.objects.filter(contacto_id=contact.id).update(
-                contacto_id=None, contexto={}
-            )
+            flow_runs_cleared = FlowRun.objects.filter(
+                contacto_id=contact.id, flow__organizacion_id=contact.organizacion_id
+            ).update(contacto_id=None, contexto={})
 
     return {
         "conversaciones_anonimizadas": conv_count,
@@ -620,9 +620,9 @@ def _delete_cross_app_data(contact: Contact) -> dict:
     if flows_models:
         FlowRun = getattr(flows_models, "FlowRun", None)
         if FlowRun:
-            flow_runs_cleared = FlowRun.objects.filter(contacto_id=contact.id).update(
-                contacto_id=None, contexto={}
-            )
+            flow_runs_cleared = FlowRun.objects.filter(
+                contacto_id=contact.id, flow__organizacion_id=contact.organizacion_id
+            ).update(contacto_id=None, contexto={})
 
     return {
         "conversaciones_eliminadas": conv_deleted,

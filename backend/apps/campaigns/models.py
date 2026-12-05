@@ -3,6 +3,7 @@ from django.db import models
 from apps.channels.models import Channel
 from apps.contacts.models import Contact, ContactTag
 from apps.core.models import Organization
+from apps.core.tenancy import OrgScopedManager
 from apps.inbox.models import Conversation
 
 
@@ -15,6 +16,8 @@ class CampaignSettings(models.Model):
     mensajes_por_minuto = models.PositiveIntegerField(default=20)
     max_reintentos = models.PositiveSmallIntegerField(default=3)
     reintento_minutos = models.PositiveIntegerField(default=5)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Configuración de Campañas"
@@ -36,6 +39,8 @@ class Template(models.Model):
     componentes = models.JSONField(default=list, blank=True)
     meta_id = models.CharField(max_length=64, blank=True, default="")
     sincronizada_en = models.DateTimeField(null=True, blank=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Plantilla Meta"
@@ -76,6 +81,8 @@ class Campaign(models.Model):
     finalizada_en = models.DateTimeField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
 
+    objects = OrgScopedManager()
+
     class Meta:
         verbose_name = "Campaña"
         verbose_name_plural = "Campañas"
@@ -99,6 +106,8 @@ class CampaignRecipient(models.Model):
     enviado_en = models.DateTimeField(null=True, blank=True)
     error = models.CharField(max_length=300, blank=True, default="")
 
+    objects = OrgScopedManager(org_field="campana__organizacion_id")
+
     class Meta:
         unique_together = [("campana", "contacto")]
         ordering = ["id"]
@@ -114,6 +123,8 @@ class Sequence(models.Model):
     canal = models.ForeignKey(Channel, on_delete=models.PROTECT, related_name="secuencias")
     activa = models.BooleanField(default=True)
 
+    objects = OrgScopedManager()
+
     class Meta:
         unique_together = [("organizacion", "nombre")]
         ordering = ["nombre"]
@@ -125,6 +136,8 @@ class SequenceStep(models.Model):
     espera_horas = models.PositiveIntegerField(default=24)
     plantilla = models.ForeignKey(Template, on_delete=models.PROTECT, null=True, blank=True)
     mensaje = models.TextField(blank=True, default="")
+
+    objects = OrgScopedManager(org_field="secuencia__organizacion_id")
 
     class Meta:
         unique_together = [("secuencia", "orden")]
@@ -143,6 +156,8 @@ class SequenceEnrollment(models.Model):
     proximo_envio_en = models.DateTimeField(db_index=True)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.ACTIVA)
 
+    objects = OrgScopedManager(org_field="secuencia__organizacion_id")
+
     class Meta:
         unique_together = [("secuencia", "contacto")]
 
@@ -157,6 +172,8 @@ class CsatResponse(models.Model):
     puntaje = models.PositiveSmallIntegerField()
     comentario = models.CharField(max_length=500, blank=True, default="")
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
 
 class CsatSettings(models.Model):
@@ -174,6 +191,8 @@ class CsatSettings(models.Model):
         Template, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     horas_vigencia = models.PositiveSmallIntegerField(default=48)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Configuración de Encuesta CSAT"
@@ -196,3 +215,5 @@ class CsatSurvey(models.Model):
     enviada_en = models.DateTimeField(auto_now_add=True)
     vence_en = models.DateTimeField()
     error = models.CharField(max_length=300, blank=True, default="")
+
+    objects = OrgScopedManager()

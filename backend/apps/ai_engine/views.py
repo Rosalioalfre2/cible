@@ -1,7 +1,7 @@
 from django.db.models import Count
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, status, viewsets
+from rest_framework import mixins, status
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
@@ -11,6 +11,12 @@ from rest_framework.views import APIView
 from apps.channels.models import Channel
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.permissions import HasPermissionCode, require_permission
+from apps.core.viewsets import (
+    OrgScopedAPIView,
+    OrgScopedGenericViewSet,
+    OrgScopedModelViewSet,
+    OrgScopedReadOnlyModelViewSet,
+)
 
 from . import reports, services
 from .adapters import AIError
@@ -44,27 +50,22 @@ def _error_ia(exc: AIError) -> Response:
     return Response({"detail": str(exc), "errors": {}}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
 
 
-class OrgScopedViewSet(viewsets.ModelViewSet):
-    """Filtra por organización del usuario; subclases definen `modelo` y permisos."""
+class OrgScopedViewSet(OrgScopedModelViewSet):
+    """ViewSet de IA basado en el ViewSet común por organización con auditoría."""
 
-    permission_classes = [IsAuthenticated, HasPermissionCode]
-    modelo = None
     evento = ""
-
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return self.modelo.objects.none()
-        return self.modelo.objects.filter(organizacion_id=self.request.user.organizacion_id)
 
     def _audit(self, accion, obj):
         registrar_evento_seguridad(
-            self.request, evento=f"{self.evento}_{accion}", usuario=self.request.user,
-            organizacion=self.request.user.organizacion,
+            self.request,
+            evento=f"{self.evento}_{accion}",
+            usuario=self.request.user,
+            organizacion=self.get_organizacion(),
             detalle={"id": obj.pk, "nombre": str(obj)[:80]},
         )
 
     def perform_create(self, serializer):
-        obj = serializer.save(organizacion=self.request.user.organizacion)
+        obj = serializer.save(organizacion=self.get_organizacion())
         self._audit("CREATED", obj)
 
     def perform_update(self, serializer):
@@ -127,16 +128,13 @@ class AIPromptViewSet(OrgScopedViewSet):
     permission_code_map = _mapa("ia:proveedor:ver", "ia:proveedor:gestionar")
 
 
-class AIUsageViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+class AIUsageViewSet(mixins.ListModelMixin, OrgScopedGenericViewSet):
+    org_model = AIUsageLog
     serializer_class = AIUsageLogSerializer
     permission_classes = [IsAuthenticated, require_permission("ia:proveedor:ver")]
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return AIUsageLog.objects.none()
-        qs = AIUsageLog.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("proveedor")
+        qs = super().get_queryset().select_related("proveedor")
         p = self.request.query_params
         if p.get("funcion"):
             qs = qs.filter(funcion=p["funcion"])
@@ -204,7 +202,7 @@ def _salida(out) -> dict:
     }
 
 
-class SimuladorView(APIView):
+class SimuladorView(OrgScopedAPIView):
     permission_classes = [IsAuthenticated, require_permission("ia:proveedor:gestionar")]
 
     @extend_schema(request=SimuladorEntradaSerializer, responses=SimuladorSalidaSerializer)
@@ -236,7 +234,7 @@ class SimuladorView(APIView):
         return Response(_salida(out))
 
 
-class _ArchivoView(APIView):
+class _ArchivoView(OrgScopedAPIView):
     parser_classes = [MultiPartParser, FormParser]
     permission_classes = [IsAuthenticated, require_permission("ia:proveedor:gestionar")]
 
@@ -279,12 +277,12 @@ class OcrView(_ArchivoView):
         return Response(_salida(out))
 
 
-class ConsumoView(APIView):
+class ConsumoView(OrgScopedAPIView):
     permission_classes = [IsAuthenticated, require_permission("ia:proveedor:ver")]
 
     @extend_schema(responses={200: dict})
     def get(self, request):
-        provs = AIProviderConfig.objects.filter(organizacion_id=request.user.organizacion_id)
+        provs = AIProviderConfig.objects.filter(organizacion_id=self.get_organizacion_id())
         return Response({"proveedores": [services.estado_consumo(p) for p in provs]})
 
 
@@ -299,20 +297,17 @@ class FuncionesView(APIView):
         })
 
 
-class AIReportViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
+class AIReportViewSet(OrgScopedReadOnlyModelViewSet):
     """Reportes semanales de IA (solo lectura) + generación bajo demanda."""
 
+    org_model = AIReport
     serializer_class = AIReportSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {"list": "reportes:tablero:ver", "retrieve": "reportes:tablero:ver",
                            "generar": "ia:reporte:generar"}
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return AIReport.objects.none()
-        qs = AIReport.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("canal")
+        qs = super().get_queryset().select_related("canal")
         p = self.request.query_params
         if p.get("canal", "").isdigit():
             qs = qs.filter(canal_id=p["canal"])

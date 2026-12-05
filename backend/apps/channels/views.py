@@ -9,7 +9,7 @@ from django.http import HttpResponse
 from django.utils import timezone
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
-from rest_framework import status, viewsets
+from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -78,7 +78,10 @@ from apps.channels.throttles import (
 )
 from apps.channels.validators import check_webhook_body_size
 from apps.core.audit import registrar_evento_seguridad
+from apps.core.models import Organization
 from apps.core.permissions import HasPermissionCode, require_permission
+from apps.core.tenancy import org_context
+from apps.core.viewsets import OrgScopedModelViewSet, OrgScopedReadOnlyModelViewSet
 
 logger = logging.getLogger("apps.channels.webhooks")
 
@@ -88,7 +91,8 @@ def _sanitize_headers(request) -> dict[str, str]:
     return {k: str(request.META.get(k, ""))[:200] for k in allowed if k in request.META}
 
 
-class ChannelViewSet(viewsets.ModelViewSet):
+class ChannelViewSet(OrgScopedModelViewSet):
+    org_model = Channel
     serializer_class = ChannelSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -107,11 +111,7 @@ class ChannelViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return Channel.objects.none()
-        qs = Channel.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("departamento_default")
+        qs = super().get_queryset().select_related("departamento_default")
         tipo = self.request.query_params.get("tipo", "").strip()
         if tipo:
             qs = qs.filter(tipo=tipo)
@@ -131,7 +131,7 @@ class ChannelViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        channel = serializer.save(organizacion=self.request.user.organizacion)
+        channel = serializer.save(organizacion=self.get_organizacion())
         registrar_evento_seguridad(
             self.request,
             evento="CHANNEL_CREATED",
@@ -360,8 +360,13 @@ class ChannelViewSet(viewsets.ModelViewSet):
                 {"detail": "La conexión por código QR solo aplica a canales WhatsApp QR (Evolution)."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        if not channel.external_id:
-            channel.external_id = f"crm_wa_{channel.id}"
+        if channel.uses_shared_evolution:
+            canonical = channel.shared_evolution_instance_name
+            if channel.external_id != canonical:
+                channel.external_id = canonical
+                channel.save(update_fields=["external_id"])
+        elif not channel.external_id:
+            channel.external_id = channel.shared_evolution_instance_name
             channel.save(update_fields=["external_id"])
 
         webhook_path = f"/api/channels/webhooks/evolution/{channel.webhook_public_token}/"
@@ -490,16 +495,13 @@ class ChannelViewSet(viewsets.ModelViewSet):
         )
 
 
-class OutboundCaptureViewSet(viewsets.ReadOnlyModelViewSet):
+class OutboundCaptureViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = OutboundCapture
     serializer_class = OutboundCaptureSerializer
     permission_classes = [IsAuthenticated, require_permission("canales:captura:ver")]
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return OutboundCapture.objects.none()
-        qs = OutboundCapture.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("canal")
+        qs = super().get_queryset().select_related("canal")
         canal_id = self.request.query_params.get("canal")
         if canal_id:
             qs = qs.filter(canal_id=canal_id)
@@ -515,16 +517,13 @@ class OutboundCaptureViewSet(viewsets.ReadOnlyModelViewSet):
         return qs
 
 
-class WebhookEventLogViewSet(viewsets.ReadOnlyModelViewSet):
+class WebhookEventLogViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = WebhookEventLog
     serializer_class = WebhookEventLogSerializer
     permission_classes = [IsAuthenticated, require_permission("canales:canal:ver")]
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return WebhookEventLog.objects.none()
-        qs = WebhookEventLog.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("canal")
+        qs = super().get_queryset().select_related("canal")
         canal_id = self.request.query_params.get("canal")
         if canal_id:
             qs = qs.filter(canal_id=canal_id)
@@ -544,21 +543,53 @@ class MetaWebhookView(APIView):
     authentication_classes = []
     throttle_classes = [WebhookRateThrottle]
 
+    _META_TYPES = (
+        Channel.TipoCanal.WHATSAPP_CLOUD,
+        Channel.TipoCanal.INSTAGRAM,
+        Channel.TipoCanal.MESSENGER,
+    )
+
+    def _legacy_single_org_allowed(self) -> bool:
+        """Compatibilidad transitoria para canales legados sin token (solo 1 organización)."""
+        if not getattr(settings, "META_WEBHOOK_ALLOW_LEGACY_SINGLE_ORG", False):
+            return False
+        return Organization.objects.count() <= 1
+
     def _find_channels_for_verify(self, webhook_token: str | None):
-        qs = Channel.objects.filter(
+        qs = Channel.objects.unscoped().filter(
             activo=True,
-            tipo__in=[
-                Channel.TipoCanal.WHATSAPP_CLOUD,
-                Channel.TipoCanal.INSTAGRAM,
-                Channel.TipoCanal.MESSENGER,
-            ],
-        )
+            tipo__in=self._META_TYPES,
+        ).select_related("organizacion")
         if webhook_token:
             qs = qs.filter(webhook_public_token=webhook_token)
         return qs
 
     @extend_schema(request=None, responses={200: OpenApiTypes.STR}, tags=["Webhooks"])
     def get(self, request, webhook_token: str | None = None):
+        if not webhook_token:
+            if not self._legacy_single_org_allowed():
+                log_structured(
+                    logger,
+                    logging.WARNING,
+                    "webhook.meta.missing_token_rejected",
+                    method="GET",
+                )
+                return Response(
+                    {
+                        "detail": (
+                            "La URL del webhook de Meta requiere el token público del canal "
+                            "(/api/channels/webhooks/meta/<webhook_token>/)."
+                        )
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            log_structured(
+                logger,
+                logging.WARNING,
+                "webhook.meta.legacy_url_deprecated",
+                method="GET",
+            )
+
         mode = request.query_params.get("hub.mode", "")
         verify_token = request.query_params.get("hub.verify_token", "")
         challenge = request.query_params.get("hub.challenge", "")
@@ -587,6 +618,20 @@ class MetaWebhookView(APIView):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        if not matched_channel.organizacion.activo:
+            log_structured(
+                logger,
+                logging.WARNING,
+                "webhook.org_suspended",
+                proveedor="meta",
+                canal_id=matched_channel.id,
+                organizacion_id=matched_channel.organizacion_id,
+            )
+            return Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         log_structured(
             logger,
             logging.INFO,
@@ -602,6 +647,30 @@ class MetaWebhookView(APIView):
         tags=["Webhooks"],
     )
     def post(self, request, webhook_token: str | None = None):
+        if not webhook_token:
+            if not self._legacy_single_org_allowed():
+                log_structured(
+                    logger,
+                    logging.WARNING,
+                    "webhook.meta.missing_token_rejected",
+                    method="POST",
+                )
+                return Response(
+                    {
+                        "detail": (
+                            "La URL del webhook de Meta requiere el token público del canal "
+                            "(/api/channels/webhooks/meta/<webhook_token>/)."
+                        )
+                    },
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+            log_structured(
+                logger,
+                logging.WARNING,
+                "webhook.meta.legacy_url_deprecated",
+                method="POST",
+            )
+
         ok_size, body_len, limit = check_webhook_body_size(request)
         if not ok_size:
             log_structured(
@@ -636,14 +705,11 @@ class MetaWebhookView(APIView):
         channel = None
         if webhook_token:
             channel = (
-                Channel.objects.filter(
+                Channel.objects.unscoped()
+                .filter(
                     webhook_public_token=webhook_token,
                     activo=True,
-                    tipo__in=[
-                        Channel.TipoCanal.WHATSAPP_CLOUD,
-                        Channel.TipoCanal.INSTAGRAM,
-                        Channel.TipoCanal.MESSENGER,
-                    ],
+                    tipo__in=self._META_TYPES,
                 )
                 .select_related("organizacion", "departamento_default")
                 .first()
@@ -654,127 +720,134 @@ class MetaWebhookView(APIView):
             identifiers = extract_meta_channel_identifiers(payload)
             for tipo, ext_id in identifiers:
                 channel = (
-                    Channel.objects.filter(tipo=tipo, external_id=ext_id, activo=True)
+                    Channel.objects.unscoped()
+                    .filter(tipo=tipo, external_id=ext_id, activo=True)
                     .select_related("organizacion", "departamento_default")
                     .first()
                 )
                 if channel:
                     break
             if not channel:
-                WebhookEventLog.objects.create(
-                    proveedor="meta",
-                    tipo_evento=str(payload.get("object") or "unknown"),
-                    firma_valida=False,
-                    procesado=False,
-                    error="Canal no encontrado para los identificadores del webhook.",
-                    headers_resumen=_sanitize_headers(request),
-                    payload=payload,
-                )
                 return Response(
                     {"detail": "No existe un canal activo configurado para este webhook."},
                     status=status.HTTP_404_NOT_FOUND,
                 )
 
-        # Verificación obligatoria HMAC-SHA256 con compare_digest
-        sig_header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
-        if not verify_meta_hmac_signature(raw_body, sig_header, channel.app_secret):
-            WebhookEventLog.objects.create(
-                organizacion=channel.organizacion,
-                canal=channel,
-                proveedor="meta",
-                tipo_evento=str(payload.get("object") or "meta"),
-                firma_valida=False,
-                procesado=False,
-                error="Firma HMAC X-Hub-Signature-256 inválida o ausente.",
-                headers_resumen=_sanitize_headers(request),
-                payload=payload,
-            )
-            registrar_evento_seguridad(
-                request,
-                evento="WEBHOOK_SIGNATURE_INVALID",
-                organizacion=channel.organizacion,
-                exito=False,
-                detalle={"proveedor": "meta", "canal_id": channel.id},
-            )
+        if not channel.organizacion.activo:
             log_structured(
                 logger,
                 logging.WARNING,
-                "webhook.signature_invalid",
+                "webhook.org_suspended",
                 proveedor="meta",
                 canal_id=channel.id,
                 organizacion_id=channel.organizacion_id,
             )
             return Response(
-                {"detail": "Firma HMAC del webhook inválida."},
+                {"detail": "La organización de este canal se encuentra suspendida."},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        log_entry = WebhookEventLog.objects.create(
-            organizacion=channel.organizacion,
-            canal=channel,
-            proveedor="meta",
-            tipo_evento=str(payload.get("object") or "meta"),
-            firma_valida=True,
-            procesado=False,
-            headers_resumen=_sanitize_headers(request),
-            payload=payload,
-        )
-
-        meta_webhook_recibido.send_robust(sender=MetaWebhookView, channel=channel, payload=payload)
-
-        from apps.inbox.services import ingest_inbound_message, process_delivery_status
-
-        inbound_events, status_events = parse_meta_webhook_payload(payload)
-        ingested_ids: list[int] = []
-        status_updates = 0
-
-        for ev in inbound_events:
-            target_channel = channel
-            if not webhook_token and ev.channel_external_id and ev.channel_external_id != channel.external_id:
-                alt = Channel.objects.filter(
+        with org_context(channel.organizacion):
+            # Verificación obligatoria HMAC-SHA256 con compare_digest
+            sig_header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
+            if not verify_meta_hmac_signature(raw_body, sig_header, channel.app_secret):
+                WebhookEventLog.objects.create(
                     organizacion=channel.organizacion,
-                    tipo=ev.channel_tipo,
-                    external_id=ev.channel_external_id,
-                    activo=True,
-                ).first()
-                if alt:
-                    target_channel = alt
-            msg = ingest_inbound_message(target_channel, ev)
-            if msg is not None:
-                ingested_ids.append(msg.id)
+                    canal=channel,
+                    proveedor="meta",
+                    tipo_evento=str(payload.get("object") or "meta"),
+                    firma_valida=False,
+                    procesado=False,
+                    error="Firma HMAC X-Hub-Signature-256 inválida o ausente.",
+                    headers_resumen=_sanitize_headers(request),
+                    payload=payload,
+                )
+                registrar_evento_seguridad(
+                    request,
+                    evento="WEBHOOK_SIGNATURE_INVALID",
+                    organizacion=channel.organizacion,
+                    exito=False,
+                    detalle={"proveedor": "meta", "canal_id": channel.id},
+                )
+                log_structured(
+                    logger,
+                    logging.WARNING,
+                    "webhook.signature_invalid",
+                    proveedor="meta",
+                    canal_id=channel.id,
+                    organizacion_id=channel.organizacion_id,
+                )
+                return Response(
+                    {"detail": "Firma HMAC del webhook inválida."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
 
-        for st in status_events:
-            if process_delivery_status(channel, st):
-                status_updates += 1
+            log_entry = WebhookEventLog.objects.create(
+                organizacion=channel.organizacion,
+                canal=channel,
+                proveedor="meta",
+                tipo_evento=str(payload.get("object") or "meta"),
+                firma_valida=True,
+                procesado=False,
+                headers_resumen=_sanitize_headers(request),
+                payload=payload,
+            )
 
-        now = timezone.now()
-        channel.ultimo_webhook_en = now
-        if channel.estado != Channel.EstadoConexion.CONECTADO:
-            channel.estado = Channel.EstadoConexion.CONECTADO
-        channel.save(update_fields=["ultimo_webhook_en", "estado", "actualizado_en"])
+            meta_webhook_recibido.send_robust(sender=MetaWebhookView, channel=channel, payload=payload)
 
-        log_entry.procesado = True
-        log_entry.evento_externo_id = inbound_events[0].external_message_id if inbound_events else ""
-        log_entry.save(update_fields=["procesado", "evento_externo_id"])
+            from apps.inbox.services import ingest_inbound_message, process_delivery_status
 
-        log_structured(
-            logger,
-            logging.INFO,
-            "webhook.processed",
-            proveedor="meta",
-            canal_id=channel.id,
-            organizacion_id=channel.organizacion_id,
-            ingested_count=len(ingested_ids),
-            status_updates=status_updates,
-        )
-        return Response(
-            {
-                "status": "ok",
-                "ingested": len(ingested_ids),
-                "message_ids": ingested_ids,
-                "status_updates": status_updates,
-            }
-        )
+            inbound_events, status_events = parse_meta_webhook_payload(payload)
+            ingested_ids: list[int] = []
+            status_updates = 0
+
+            for ev in inbound_events:
+                target_channel = channel
+                if not webhook_token and ev.channel_external_id and ev.channel_external_id != channel.external_id:
+                    alt = Channel.objects.filter(
+                        organizacion=channel.organizacion,
+                        tipo=ev.channel_tipo,
+                        external_id=ev.channel_external_id,
+                        activo=True,
+                    ).first()
+                    if alt:
+                        target_channel = alt
+                msg = ingest_inbound_message(target_channel, ev)
+                if msg is not None:
+                    ingested_ids.append(msg.id)
+
+            for st in status_events:
+                if process_delivery_status(channel, st):
+                    status_updates += 1
+
+            now = timezone.now()
+            channel.ultimo_webhook_en = now
+            if channel.estado != Channel.EstadoConexion.CONECTADO:
+                channel.estado = Channel.EstadoConexion.CONECTADO
+            channel.save(update_fields=["ultimo_webhook_en", "estado", "actualizado_en"])
+
+            log_entry.procesado = True
+            log_entry.evento_externo_id = inbound_events[0].external_message_id if inbound_events else ""
+            log_entry.save(update_fields=["procesado", "evento_externo_id"])
+
+            log_structured(
+                logger,
+                logging.INFO,
+                "webhook.processed",
+                proveedor="meta",
+                canal_id=channel.id,
+                organizacion_id=channel.organizacion_id,
+                ingested_count=len(ingested_ids),
+                status_updates=status_updates,
+            )
+            return Response(
+                {
+                    "status": "ok",
+                    "ingested": len(ingested_ids),
+                    "message_ids": ingested_ids,
+                    "status_updates": status_updates,
+                }
+            )
 
 
 class EvolutionWebhookView(APIView):
@@ -806,7 +879,8 @@ class EvolutionWebhookView(APIView):
             )
 
         channel = (
-            Channel.objects.filter(
+            Channel.objects.unscoped()
+            .filter(
                 webhook_public_token=webhook_token,
                 tipo=Channel.TipoCanal.WHATSAPP_QR,
                 activo=True,
@@ -816,6 +890,19 @@ class EvolutionWebhookView(APIView):
         )
         if not channel:
             return Response({"detail": "Canal Evolution no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not channel.organizacion.activo:
+            log_structured(
+                logger,
+                logging.WARNING,
+                "webhook.org_suspended",
+                proveedor="evolution",
+                canal_id=channel.id,
+                organizacion_id=channel.organizacion_id,
+            )
+            return Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         raw_body = request.body or b""
         try:
@@ -826,101 +913,102 @@ class EvolutionWebhookView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Verificación obligatoria HMAC-SHA256 con compare_digest
-        sig_header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
-        secret_header = request.META.get("HTTP_X_WEBHOOK_SECRET", "")
-        secret_ok = bool(secret_header) and hmac.compare_digest(
-            secret_header, evolution_webhook_secret(channel)
-        )
-        if not secret_ok and not verify_meta_hmac_signature(raw_body, sig_header, channel.app_secret):
-            WebhookEventLog.objects.create(
+        with org_context(channel.organizacion):
+            # Verificación obligatoria HMAC-SHA256 con compare_digest
+            sig_header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
+            secret_header = request.META.get("HTTP_X_WEBHOOK_SECRET", "")
+            secret_ok = bool(secret_header) and hmac.compare_digest(
+                secret_header, evolution_webhook_secret(channel)
+            )
+            if not secret_ok and not verify_meta_hmac_signature(raw_body, sig_header, channel.app_secret):
+                WebhookEventLog.objects.create(
+                    organizacion=channel.organizacion,
+                    canal=channel,
+                    proveedor="evolution",
+                    tipo_evento=str(payload.get("event") or "evolution"),
+                    firma_valida=False,
+                    procesado=False,
+                    error="Firma HMAC X-Hub-Signature-256 inválida o ausente.",
+                    headers_resumen=_sanitize_headers(request),
+                    payload=payload if isinstance(payload, dict) else {},
+                )
+                registrar_evento_seguridad(
+                    request,
+                    evento="WEBHOOK_SIGNATURE_INVALID",
+                    organizacion=channel.organizacion,
+                    exito=False,
+                    detalle={"proveedor": "evolution", "canal_id": channel.id},
+                )
+                log_structured(
+                    logger,
+                    logging.WARNING,
+                    "webhook.signature_invalid",
+                    proveedor="evolution",
+                    canal_id=channel.id,
+                    organizacion_id=channel.organizacion_id,
+                )
+                return Response(
+                    {"detail": "Firma HMAC del webhook inválida."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            log_entry = WebhookEventLog.objects.create(
                 organizacion=channel.organizacion,
                 canal=channel,
                 proveedor="evolution",
                 tipo_evento=str(payload.get("event") or "evolution"),
-                firma_valida=False,
+                firma_valida=True,
                 procesado=False,
-                error="Firma HMAC X-Hub-Signature-256 inválida o ausente.",
                 headers_resumen=_sanitize_headers(request),
-                payload=payload if isinstance(payload, dict) else {},
+                payload=payload,
             )
-            registrar_evento_seguridad(
-                request,
-                evento="WEBHOOK_SIGNATURE_INVALID",
-                organizacion=channel.organizacion,
-                exito=False,
-                detalle={"proveedor": "evolution", "canal_id": channel.id},
-            )
+
+            from apps.inbox.services import ingest_inbound_message, process_delivery_status
+
+            inbound_events, status_events, new_state = parse_evolution_webhook_payload(channel, payload)
+            ingested_ids: list[int] = []
+            status_updates = 0
+
+            for ev in inbound_events:
+                msg = ingest_inbound_message(channel, ev)
+                if msg is not None:
+                    ingested_ids.append(msg.id)
+
+            for st in status_events:
+                if process_delivery_status(channel, st):
+                    status_updates += 1
+
+            update_fields = ["ultimo_webhook_en", "actualizado_en"]
+            channel.ultimo_webhook_en = timezone.now()
+            if new_state:
+                channel.estado = new_state
+                update_fields.append("estado")
+            channel.save(update_fields=update_fields)
+
+            log_entry.procesado = True
+            log_entry.evento_externo_id = inbound_events[0].external_message_id if inbound_events else ""
+            log_entry.save(update_fields=["procesado", "evento_externo_id"])
+
             log_structured(
                 logger,
-                logging.WARNING,
-                "webhook.signature_invalid",
+                logging.INFO,
+                "webhook.processed",
                 proveedor="evolution",
                 canal_id=channel.id,
                 organizacion_id=channel.organizacion_id,
+                ingested_count=len(ingested_ids),
+                status_updates=status_updates,
+                connection_state=new_state or channel.estado,
             )
             return Response(
-                {"detail": "Firma HMAC del webhook inválida."},
-                status=status.HTTP_403_FORBIDDEN,
+                {
+                    "status": "ok",
+                    "ingested": len(ingested_ids),
+                    "message_ids": ingested_ids,
+                    "status_updates": status_updates,
+                    "estado": channel.estado,
+                }
             )
-
-        log_entry = WebhookEventLog.objects.create(
-            organizacion=channel.organizacion,
-            canal=channel,
-            proveedor="evolution",
-            tipo_evento=str(payload.get("event") or "evolution"),
-            firma_valida=True,
-            procesado=False,
-            headers_resumen=_sanitize_headers(request),
-            payload=payload,
-        )
-
-        from apps.inbox.services import ingest_inbound_message, process_delivery_status
-
-        inbound_events, status_events, new_state = parse_evolution_webhook_payload(channel, payload)
-        ingested_ids: list[int] = []
-        status_updates = 0
-
-        for ev in inbound_events:
-            msg = ingest_inbound_message(channel, ev)
-            if msg is not None:
-                ingested_ids.append(msg.id)
-
-        for st in status_events:
-            if process_delivery_status(channel, st):
-                status_updates += 1
-
-        update_fields = ["ultimo_webhook_en", "actualizado_en"]
-        channel.ultimo_webhook_en = timezone.now()
-        if new_state:
-            channel.estado = new_state
-            update_fields.append("estado")
-        channel.save(update_fields=update_fields)
-
-        log_entry.procesado = True
-        log_entry.evento_externo_id = inbound_events[0].external_message_id if inbound_events else ""
-        log_entry.save(update_fields=["procesado", "evento_externo_id"])
-
-        log_structured(
-            logger,
-            logging.INFO,
-            "webhook.processed",
-            proveedor="evolution",
-            canal_id=channel.id,
-            organizacion_id=channel.organizacion_id,
-            ingested_count=len(ingested_ids),
-            status_updates=status_updates,
-            connection_state=new_state or channel.estado,
-        )
-        return Response(
-            {
-                "status": "ok",
-                "ingested": len(ingested_ids),
-                "message_ids": ingested_ids,
-                "status_updates": status_updates,
-                "estado": channel.estado,
-            }
-        )
 
 
 class WebchatWebhookView(APIView):
@@ -940,7 +1028,8 @@ class WebchatWebhookView(APIView):
             )
 
         channel = (
-            Channel.objects.filter(
+            Channel.objects.unscoped()
+            .filter(
                 webhook_public_token=webhook_token,
                 tipo=Channel.TipoCanal.WEBCHAT,
                 activo=True,
@@ -950,6 +1039,11 @@ class WebchatWebhookView(APIView):
         )
         if not channel:
             return Response({"detail": "Canal WebChat no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not channel.organizacion.activo:
+            return Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         serializer = WebchatInboundSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -957,27 +1051,28 @@ class WebchatWebhookView(APIView):
 
         from apps.inbox.services import ingest_inbound_message
 
-        event = NormalizedInboundEvent(
-            channel_tipo=Channel.TipoCanal.WEBCHAT,
-            channel_external_id=channel.external_id,
-            sender_external_id=data["session_id"].strip(),
-            sender_name=data.get("nombre", "").strip(),
-            message_type="text",
-            content=data["contenido"],
-            metadata=data.get("metadata") or {},
-        )
-        msg = ingest_inbound_message(channel, event)
-        channel.ultimo_webhook_en = timezone.now()
-        channel.save(update_fields=["ultimo_webhook_en", "actualizado_en"])
+        with org_context(channel.organizacion):
+            event = NormalizedInboundEvent(
+                channel_tipo=Channel.TipoCanal.WEBCHAT,
+                channel_external_id=channel.external_id,
+                sender_external_id=data["session_id"].strip(),
+                sender_name=data.get("nombre", "").strip(),
+                message_type="text",
+                content=data["contenido"],
+                metadata=data.get("metadata") or {},
+            )
+            msg = ingest_inbound_message(channel, event)
+            channel.ultimo_webhook_en = timezone.now()
+            channel.save(update_fields=["ultimo_webhook_en", "actualizado_en"])
 
-        return Response(
-            {
-                "status": "ok",
-                "conversacion_id": msg.conversacion_id if msg else None,
-                "mensaje_id": msg.id if msg else None,
-            },
-            status=status.HTTP_201_CREATED,
-        )
+            return Response(
+                {
+                    "status": "ok",
+                    "conversacion_id": msg.conversacion_id if msg else None,
+                    "mensaje_id": msg.id if msg else None,
+                },
+                status=status.HTTP_201_CREATED,
+            )
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT}, tags=["Webhooks"])
     def get(self, request, webhook_token: str):
@@ -987,49 +1082,60 @@ class WebchatWebhookView(APIView):
                 {"detail": "Debes indicar el parámetro session_id."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        channel = Channel.objects.filter(
-            webhook_public_token=webhook_token,
-            tipo=Channel.TipoCanal.WEBCHAT,
-            activo=True,
-        ).first()
+        channel = (
+            Channel.objects.unscoped()
+            .filter(
+                webhook_public_token=webhook_token,
+                tipo=Channel.TipoCanal.WEBCHAT,
+                activo=True,
+            )
+            .select_related("organizacion")
+            .first()
+        )
         if not channel:
             return Response({"detail": "Canal WebChat no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not channel.organizacion.activo:
+            return Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         from apps.inbox.models import Conversation, Message
 
-        conv = (
-            Conversation.objects.filter(
-                organizacion=channel.organizacion,
-                canal=channel,
-                contacto_external_id=session_id,
+        with org_context(channel.organizacion):
+            conv = (
+                Conversation.objects.filter(
+                    organizacion=channel.organizacion,
+                    canal=channel,
+                    contacto_external_id=session_id,
+                )
+                .order_by("-id")
+                .first()
             )
-            .order_by("-id")
-            .first()
-        )
-        if not conv:
-            return Response({"conversacion_id": None, "mensajes": []})
+            if not conv:
+                return Response({"conversacion_id": None, "mensajes": []})
 
-        msgs = (
-            Message.objects.filter(conversacion=conv)
-            .exclude(direccion=Message.Direccion.SISTEMA)
-            .order_by("creado_en")[:100]
-        )
-        return Response(
-            {
-                "conversacion_id": conv.id,
-                "mensajes": [
-                    {
-                        "id": m.id,
-                        "direccion": m.direccion,
-                        "tipo": m.tipo,
-                        "contenido": m.contenido,
-                        "es_bot": m.es_bot,
-                        "creado_en": m.creado_en.isoformat(),
-                    }
-                    for m in msgs
-                ],
-            }
-        )
+            msgs = (
+                Message.objects.filter(conversacion=conv)
+                .exclude(direccion=Message.Direccion.SISTEMA)
+                .order_by("creado_en")[:100]
+            )
+            return Response(
+                {
+                    "conversacion_id": conv.id,
+                    "mensajes": [
+                        {
+                            "id": m.id,
+                            "direccion": m.direccion,
+                            "tipo": m.tipo,
+                            "contenido": m.contenido,
+                            "es_bot": m.es_bot,
+                            "creado_en": m.creado_en.isoformat(),
+                        }
+                        for m in msgs
+                    ],
+                }
+            )
 
 
 class TelegramWebhookView(APIView):
@@ -1061,7 +1167,8 @@ class TelegramWebhookView(APIView):
             )
 
         channel = (
-            Channel.objects.filter(
+            Channel.objects.unscoped()
+            .filter(
                 webhook_public_token=webhook_token,
                 tipo=Channel.TipoCanal.TELEGRAM,
                 activo=True,
@@ -1071,6 +1178,19 @@ class TelegramWebhookView(APIView):
         )
         if not channel:
             return Response({"detail": "Canal Telegram no encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if not channel.organizacion.activo:
+            log_structured(
+                logger,
+                logging.WARNING,
+                "webhook.org_suspended",
+                proveedor="telegram",
+                canal_id=channel.id,
+                organizacion_id=channel.organizacion_id,
+            )
+            return Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         raw_body = request.body or b""
         try:
@@ -1087,89 +1207,91 @@ class TelegramWebhookView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        secret_header = request.META.get("HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN", "")
-        if not verify_telegram_secret_token(secret_header, channel.app_secret):
-            WebhookEventLog.objects.create(
+        with org_context(channel.organizacion):
+            secret_header = request.META.get("HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN", "")
+            if not verify_telegram_secret_token(secret_header, channel.app_secret):
+                WebhookEventLog.objects.create(
+                    organizacion=channel.organizacion,
+                    canal=channel,
+                    proveedor="telegram",
+                    tipo_evento="telegram_update",
+                    firma_valida=False,
+                    procesado=False,
+                    error="Cabecera X-Telegram-Bot-Api-Secret-Token inválida o ausente.",
+                    headers_resumen=_sanitize_headers(request),
+                    payload=payload,
+                )
+                registrar_evento_seguridad(
+                    request,
+                    evento="WEBHOOK_SIGNATURE_INVALID",
+                    organizacion=channel.organizacion,
+                    exito=False,
+                    detalle={"proveedor": "telegram", "canal_id": channel.id},
+                )
+                log_structured(
+                    logger,
+                    logging.WARNING,
+                    "webhook.signature_invalid",
+                    proveedor="telegram",
+                    canal_id=channel.id,
+                    organizacion_id=channel.organizacion_id,
+                )
+                return Response(
+                    {"detail": "Secret token del webhook de Telegram inválido."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            log_entry = WebhookEventLog.objects.create(
                 organizacion=channel.organizacion,
                 canal=channel,
                 proveedor="telegram",
+                evento_externo_id=str(payload.get("update_id") or ""),
                 tipo_evento="telegram_update",
-                firma_valida=False,
+                firma_valida=True,
                 procesado=False,
-                error="Cabecera X-Telegram-Bot-Api-Secret-Token inválida o ausente.",
                 headers_resumen=_sanitize_headers(request),
                 payload=payload,
             )
-            registrar_evento_seguridad(
-                request,
-                evento="WEBHOOK_SIGNATURE_INVALID",
-                organizacion=channel.organizacion,
-                exito=False,
-                detalle={"proveedor": "telegram", "canal_id": channel.id},
-            )
+
+            from apps.inbox.services import ingest_inbound_message
+
+            events = parse_telegram_update(channel, payload)
+            ingested_ids: list[int] = []
+            for ev in events:
+                msg = ingest_inbound_message(channel, ev)
+                if msg is not None:
+                    ingested_ids.append(msg.id)
+
+            channel.ultimo_webhook_en = timezone.now()
+            if channel.estado != Channel.EstadoConexion.CONECTADO:
+                channel.estado = Channel.EstadoConexion.CONECTADO
+            channel.save(update_fields=["ultimo_webhook_en", "estado", "actualizado_en"])
+
+            log_entry.procesado = True
+            log_entry.save(update_fields=["procesado"])
+
             log_structured(
                 logger,
-                logging.WARNING,
-                "webhook.signature_invalid",
+                logging.INFO,
+                "webhook.processed",
                 proveedor="telegram",
                 canal_id=channel.id,
                 organizacion_id=channel.organizacion_id,
+                ingested_count=len(ingested_ids),
             )
             return Response(
-                {"detail": "Secret token del webhook de Telegram inválido."},
-                status=status.HTTP_403_FORBIDDEN,
+                {
+                    "status": "ok",
+                    "ingested": len(ingested_ids),
+                    "message_ids": ingested_ids,
+                }
             )
 
-        log_entry = WebhookEventLog.objects.create(
-            organizacion=channel.organizacion,
-            canal=channel,
-            proveedor="telegram",
-            evento_externo_id=str(payload.get("update_id") or ""),
-            tipo_evento="telegram_update",
-            firma_valida=True,
-            procesado=False,
-            headers_resumen=_sanitize_headers(request),
-            payload=payload,
-        )
 
-        from apps.inbox.services import ingest_inbound_message
-
-        events = parse_telegram_update(channel, payload)
-        ingested_ids: list[int] = []
-        for ev in events:
-            msg = ingest_inbound_message(channel, ev)
-            if msg is not None:
-                ingested_ids.append(msg.id)
-
-        channel.ultimo_webhook_en = timezone.now()
-        if channel.estado != Channel.EstadoConexion.CONECTADO:
-            channel.estado = Channel.EstadoConexion.CONECTADO
-        channel.save(update_fields=["ultimo_webhook_en", "estado", "actualizado_en"])
-
-        log_entry.procesado = True
-        log_entry.save(update_fields=["procesado"])
-
-        log_structured(
-            logger,
-            logging.INFO,
-            "webhook.processed",
-            proveedor="telegram",
-            canal_id=channel.id,
-            organizacion_id=channel.organizacion_id,
-            ingested_count=len(ingested_ids),
-        )
-        return Response(
-            {
-                "status": "ok",
-                "ingested": len(ingested_ids),
-                "message_ids": ingested_ids,
-            }
-        )
-
-
-class EmailAccountViewSet(viewsets.ModelViewSet):
+class EmailAccountViewSet(OrgScopedModelViewSet):
     """Gestión de cuentas de correo electrónico (IMAP/SMTP, Gmail OAuth y Microsoft Graph)."""
 
+    org_model = EmailAccount
     serializer_class = EmailAccountSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -1186,11 +1308,7 @@ class EmailAccountViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return EmailAccount.objects.none()
-        qs = EmailAccount.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("canal", "canal__departamento_default")
+        qs = super().get_queryset().select_related("canal", "canal__departamento_default")
         proveedor = self.request.query_params.get("proveedor", "").strip()
         if proveedor:
             qs = qs.filter(proveedor=proveedor)
@@ -1207,7 +1325,7 @@ class EmailAccountViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_create(self, serializer):
-        account = serializer.save(organizacion=self.request.user.organizacion)
+        account = serializer.save(organizacion=self.get_organizacion())
         registrar_evento_seguridad(
             self.request,
             evento="EMAIL_ACCOUNT_CREATED",
@@ -1331,9 +1449,10 @@ class EmailAccountViewSet(viewsets.ModelViewSet):
         return Response(data)
 
 
-class EmailTemplateViewSet(viewsets.ModelViewSet):
+class EmailTemplateViewSet(OrgScopedModelViewSet):
     """CRUD de plantillas de correo electrónico con variables ({{nombre}}) y firma por área."""
 
+    org_model = EmailTemplate
     serializer_class = EmailTemplateSerializer
     permission_classes = [IsAuthenticated, HasPermissionCode]
     permission_code_map = {
@@ -1347,11 +1466,7 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
     }
 
     def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return EmailTemplate.objects.none()
-        qs = EmailTemplate.objects.filter(
-            organizacion_id=self.request.user.organizacion_id
-        ).select_related("departamento")
+        qs = super().get_queryset().select_related("departamento")
         departamento_id = self.request.query_params.get("departamento")
         if departamento_id:
             qs = qs.filter(departamento_id=departamento_id)
@@ -1362,9 +1477,6 @@ class EmailTemplateViewSet(viewsets.ModelViewSet):
         if search:
             qs = qs.filter(Q(nombre__icontains=search) | Q(asunto__icontains=search))
         return qs
-
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
 
     @extend_schema(
         request=EmailTemplateRenderRequestSerializer,
@@ -1448,8 +1560,56 @@ class EmailPushWebhookView(APIView):
     authentication_classes = []
     throttle_classes = [WebhookRateThrottle]
 
+    def _resolve_channel(self, webhook_token: str) -> tuple[Channel | None, Response | None]:
+        channel = (
+            Channel.objects.unscoped()
+            .filter(
+                webhook_public_token=webhook_token,
+                tipo=Channel.TipoCanal.EMAIL,
+                activo=True,
+            )
+            .select_related("organizacion")
+            .first()
+        )
+        if not channel:
+            return None, Response(
+                {"detail": "Canal de correo no encontrado."}, status=status.HTTP_404_NOT_FOUND
+            )
+        if not channel.organizacion.activo:
+            return None, Response(
+                {"detail": "La organización de este canal se encuentra suspendida."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return channel, None
+
+    def _verify_push_secret(self, request, channel: Channel, raw_body: bytes, payload: dict) -> bool:
+        expected = channel.app_secret or channel.verify_token
+        if not expected:
+            return False
+        # 1. HMAC-SHA256
+        sig_header = request.META.get("HTTP_X_HUB_SIGNATURE_256", "")
+        if sig_header and verify_meta_hmac_signature(raw_body, sig_header, expected):
+            return True
+        # 2. Cabecera X-Webhook-Secret o parámetro ?token= (Pub/Sub push)
+        header_secret = request.META.get("HTTP_X_WEBHOOK_SECRET", "")
+        if header_secret and hmac.compare_digest(header_secret, expected):
+            return True
+        query_token = (request.query_params.get("token") or "").strip()
+        if query_token and hmac.compare_digest(query_token, expected):
+            return True
+        # 3. Microsoft Graph `value[*].clientState`
+        values = payload.get("value")
+        if isinstance(values, list) and values:
+            states = [str(item.get("clientState") or "") for item in values if isinstance(item, dict)]
+            if states and all(s and hmac.compare_digest(s, expected) for s in states):
+                return True
+        return False
+
     @extend_schema(responses={200: OpenApiTypes.STR}, tags=["Webhooks"])
     def get(self, request, webhook_token: str):
+        _channel, err = self._resolve_channel(webhook_token)
+        if err:
+            return err
         # Handshake de validación de Microsoft Graph
         validation_token = request.query_params.get("validationToken", "")
         if validation_token:
@@ -1462,6 +1622,10 @@ class EmailPushWebhookView(APIView):
         tags=["Webhooks"],
     )
     def post(self, request, webhook_token: str):
+        channel, err = self._resolve_channel(webhook_token)
+        if err:
+            return err
+
         validation_token = request.query_params.get("validationToken", "")
         if validation_token:
             return HttpResponse(validation_token, content_type="text/plain", status=200)
@@ -1473,37 +1637,54 @@ class EmailPushWebhookView(APIView):
                 status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             )
 
-        channel = (
-            Channel.objects.filter(
-                webhook_public_token=webhook_token,
-                tipo=Channel.TipoCanal.EMAIL,
-                activo=True,
+        with org_context(channel.organizacion):
+            account = EmailAccount.objects.filter(canal=channel, activo=True).first()
+            if not account:
+                return Response(
+                    {"detail": "Cuenta de correo inactiva."}, status=status.HTTP_404_NOT_FOUND
+                )
+
+            raw_body = request.body or b""
+            try:
+                payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
+            except (UnicodeDecodeError, json.JSONDecodeError):
+                payload = {}
+            if not isinstance(payload, dict):
+                payload = {}
+
+            if not self._verify_push_secret(request, channel, raw_body, payload):
+                WebhookEventLog.objects.create(
+                    organizacion=channel.organizacion,
+                    canal=channel,
+                    proveedor=account.proveedor,
+                    tipo_evento="email_push",
+                    firma_valida=False,
+                    procesado=False,
+                    error="Secreto o firma del webhook de correo inválida o ausente.",
+                    headers_resumen=_sanitize_headers(request),
+                    payload=payload,
+                )
+                registrar_evento_seguridad(
+                    request,
+                    evento="WEBHOOK_SIGNATURE_INVALID",
+                    organizacion=channel.organizacion,
+                    exito=False,
+                    detalle={"proveedor": account.proveedor, "canal_id": channel.id},
+                )
+                return Response(
+                    {"detail": "Firma o secreto del webhook de correo inválido."},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            WebhookEventLog.objects.create(
+                organizacion=channel.organizacion,
+                canal=channel,
+                proveedor=account.proveedor,
+                tipo_evento="email_push",
+                firma_valida=True,
+                procesado=True,
+                headers_resumen=_sanitize_headers(request),
+                payload=payload,
             )
-            .select_related("organizacion")
-            .first()
-        )
-        if not channel:
-            return Response({"detail": "Canal de correo no encontrado."}, status=status.HTTP_404_NOT_FOUND)
-
-        account = EmailAccount.objects.filter(canal=channel, activo=True).first()
-        if not account:
-            return Response({"detail": "Cuenta de correo inactiva."}, status=status.HTTP_404_NOT_FOUND)
-
-        raw_body = request.body or b""
-        try:
-            payload = json.loads(raw_body.decode("utf-8")) if raw_body else {}
-        except (UnicodeDecodeError, json.JSONDecodeError):
-            payload = {}
-
-        WebhookEventLog.objects.create(
-            organizacion=channel.organizacion,
-            canal=channel,
-            proveedor=account.proveedor,
-            tipo_evento="email_push",
-            firma_valida=True,
-            procesado=True,
-            headers_resumen=_sanitize_headers(request),
-            payload=payload if isinstance(payload, dict) else {},
-        )
-        encolar_sincronizacion_correo(account.id)
-        return Response({"status": "ok", "queued": True})
+            encolar_sincronizacion_correo(account.id)
+            return Response({"status": "ok", "queued": True})

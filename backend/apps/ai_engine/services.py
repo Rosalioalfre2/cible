@@ -218,6 +218,8 @@ def _coseno(a, b) -> float:
 
 
 def buscar_conocimiento(org, consulta: str, k: int = 4, usuario=None) -> list[dict]:
+    if not org or not getattr(org, "activo", True):
+        raise AIError("La organización no se encuentra activa.")
     q = embeddings(org, [consulta], usuario=usuario).resultado.vectores[0]
     if len(q) != settings.AI_EMBEDDING_DIMS:
         raise AIError(f"El modelo de embeddings debe devolver {settings.AI_EMBEDDING_DIMS} dimensiones.")

@@ -1,14 +1,12 @@
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from drf_spectacular.utils import extend_schema
-from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.core.audit import registrar_evento_seguridad
-from apps.core.permissions import HasPermissionCode
+from apps.core.viewsets import OrgScopedModelViewSet, OrgScopedReadOnlyModelViewSet
 from apps.social import services
 from apps.social.models import Comment, CommentRule, ScheduledPost
 from apps.social.serializers import (
@@ -19,25 +17,12 @@ from apps.social.serializers import (
 )
 
 
-class _OrgMixin:
-    model = None
-    permission_classes = [IsAuthenticated, HasPermissionCode]
-
-    def get_queryset(self):
-        if getattr(self, "swagger_fake_view", False):
-            return self.model.objects.none()
-        return self.model.objects.filter(organizacion_id=self.request.user.organizacion_id)
-
-    def perform_create(self, serializer):
-        serializer.save(organizacion=self.request.user.organizacion)
-
-
 def _bad_gateway(res):
     return Response({"detail": f"Meta rechazó la operación: {res.error}"}, status=502)
 
 
-class CommentViewSet(_OrgMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
-    model = Comment
+class CommentViewSet(OrgScopedReadOnlyModelViewSet):
+    org_model = Comment
     serializer_class = CommentSerializer
     permission_code_map = {
         "list": "social:comentario:ver", "retrieve": "social:comentario:ver",
@@ -93,8 +78,8 @@ class CommentViewSet(_OrgMixin, mixins.ListModelMixin, mixins.RetrieveModelMixin
         return Response(self.get_serializer(c).data)
 
 
-class CommentRuleViewSet(_OrgMixin, viewsets.ModelViewSet):
-    model = CommentRule
+class CommentRuleViewSet(OrgScopedModelViewSet):
+    org_model = CommentRule
     serializer_class = CommentRuleSerializer
     permission_code_map = {
         "list": "social:regla:ver", "retrieve": "social:regla:ver", "create": "social:regla:gestionar",
@@ -103,8 +88,8 @@ class CommentRuleViewSet(_OrgMixin, viewsets.ModelViewSet):
     }
 
 
-class ScheduledPostViewSet(_OrgMixin, viewsets.ModelViewSet):
-    model = ScheduledPost
+class ScheduledPostViewSet(OrgScopedModelViewSet):
+    org_model = ScheduledPost
     serializer_class = ScheduledPostSerializer
     parser_classes = [JSONParser, MultiPartParser, FormParser]
     permission_code_map = {

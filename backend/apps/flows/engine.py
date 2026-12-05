@@ -45,27 +45,45 @@ class RealIO(RegistroIO):
       apps.inbox.services.derivar_conversacion(conversacion_id, area_id, mensaje)
     """
 
-    def _llamar(self, modulo, funcion, *args):
+    def _llamar(self, modulo, funcion, *args, **kwargs):
         try:
             fn = getattr(importlib.import_module(modulo), funcion)
         except (ImportError, AttributeError):
             logger.warning("Integración %s.%s no disponible.", modulo, funcion)
             return
-        fn(*args)
+        fn(*args, **kwargs)
 
     def enviar(self, run, texto, opciones=None):
         super().enviar(run, texto, opciones)
-        self._llamar("apps.inbox.services", "enviar_mensaje_flujo", run.conversacion_id, texto,
-                     opciones or [])
+        self._llamar(
+            "apps.inbox.services",
+            "enviar_mensaje_flujo",
+            run.conversacion_id,
+            texto,
+            opciones or [],
+            organizacion_id=run.flow.organizacion_id,
+        )
 
     def etiquetar(self, run, etiqueta):
         super().etiquetar(run, etiqueta)
-        self._llamar("apps.contacts.services", "etiquetar_contacto", run.contacto_id, etiqueta)
+        self._llamar(
+            "apps.contacts.services",
+            "etiquetar_contacto",
+            run.contacto_id,
+            etiqueta,
+            organizacion_id=run.flow.organizacion_id,
+        )
 
     def derivar(self, run, area_id, mensaje=""):
         super().derivar(run, area_id, mensaje)
-        self._llamar("apps.inbox.services", "derivar_conversacion", run.conversacion_id, area_id,
-                     mensaje)
+        self._llamar(
+            "apps.inbox.services",
+            "derivar_conversacion",
+            run.conversacion_id,
+            area_id,
+            mensaje,
+            organizacion_id=run.flow.organizacion_id,
+        )
 
 
 # ---------- utilidades ----------
@@ -333,6 +351,8 @@ def procesar_evento(org, evento: dict, *, contacto_id=None, conversacion_id=None
 
     Devuelve el FlowRun afectado (o None) y deja la ejecución en cola vía tasks.encolar.
     """
+    if not org or not getattr(org, "activo", True):
+        return None
     from .tasks import encolar
 
     if conversacion_id:

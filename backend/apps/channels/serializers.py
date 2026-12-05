@@ -123,6 +123,60 @@ class ChannelSerializer(serializers.ModelSerializer):
                 )
         return value
 
+    def validate(self, attrs: dict) -> dict:
+        tipo = attrs.get("tipo", self.instance.tipo if self.instance else "")
+        api_base_url = attrs.get(
+            "api_base_url", self.instance.api_base_url if self.instance else ""
+        )
+        incoming_token = attrs.get("access_token")
+        has_token = bool(incoming_token) or bool(
+            self.instance and self.instance._access_token_enc
+        )
+        uses_shared_evo = tipo == Channel.TipoCanal.WHATSAPP_QR and (
+            not (api_base_url or "").strip() or not has_token
+        )
+
+        if uses_shared_evo and "external_id" in attrs:
+            req_ext = (attrs.get("external_id") or "").strip()
+            if self.instance is None:
+                if req_ext:
+                    raise serializers.ValidationError(
+                        {
+                            "external_id": (
+                                "En el servidor Evolution compartido el identificador de instancia "
+                                "se genera automáticamente por organización."
+                            )
+                        }
+                    )
+            else:
+                expected = self.instance.shared_evolution_instance_name
+                if req_ext and req_ext not in (self.instance.external_id, expected):
+                    raise serializers.ValidationError(
+                        {
+                            "external_id": (
+                                "No puedes modificar el identificador de instancia en el servidor "
+                                "Evolution compartido."
+                            )
+                        }
+                    )
+
+        ext_id = (
+            attrs.get("external_id", self.instance.external_id if self.instance else "") or ""
+        ).strip()
+        if ext_id and tipo:
+            qs = Channel.objects.unscoped().filter(tipo=tipo, external_id=ext_id)
+            if self.instance is not None:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise serializers.ValidationError(
+                    {
+                        "external_id": (
+                            "Ya existe un canal configurado con este identificador externo."
+                        )
+                    }
+                )
+        return attrs
+
     def create(self, validated_data: dict) -> Channel:
         access_token = validated_data.pop("access_token", None)
         app_secret = validated_data.pop("app_secret", None)
@@ -141,6 +195,9 @@ class ChannelSerializer(serializers.ModelSerializer):
         if channel.tipo == Channel.TipoCanal.WEBCHAT and channel.estado == Channel.EstadoConexion.DESCONECTADO:
             channel.estado = Channel.EstadoConexion.CONECTADO
         channel.save()
+        if channel.uses_shared_evolution and not channel.external_id:
+            channel.external_id = channel.shared_evolution_instance_name
+            channel.save(update_fields=["external_id"])
         return channel
 
     def update(self, instance: Channel, validated_data: dict) -> Channel:

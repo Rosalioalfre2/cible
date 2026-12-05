@@ -5,6 +5,7 @@ from django.db import models
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import Organization
+from apps.core.tenancy import OrgScopedManager
 
 from .fields import EmbeddingField
 
@@ -43,6 +44,7 @@ class AIProviderConfig(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords(excluded_fields=["api_key_cifrada"])
 
     class Meta:
@@ -90,6 +92,7 @@ class AITaskRoute(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -110,6 +113,7 @@ class AIPrompt(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -141,6 +145,8 @@ class AIUsageLog(models.Model):
     )
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
 
+    objects = OrgScopedManager()
+
     class Meta:
         verbose_name = "Registro de uso de IA"
         verbose_name_plural = "Registros de uso de IA"
@@ -168,6 +174,7 @@ class KnowledgeDocument(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -184,6 +191,8 @@ class KnowledgeChunk(models.Model):
     texto = models.TextField()
     # pgvector (dimensión = settings.AI_EMBEDDING_DIMS); en SQLite de pruebas se guarda como JSON.
     embedding = EmbeddingField(dimensions=1536, null=True, blank=True)
+
+    objects = OrgScopedManager(org_field="documento__organizacion_id")
 
     class Meta:
         ordering = ["documento_id", "orden"]
@@ -217,6 +226,8 @@ class AIReport(models.Model):
     costo_usd = models.DecimalField(max_digits=12, decimal_places=6, default=Decimal("0"))
     error = models.CharField(max_length=300, blank=True, default="")
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Reporte de IA"

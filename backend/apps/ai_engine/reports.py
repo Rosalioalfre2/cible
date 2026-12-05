@@ -9,6 +9,8 @@ from django.conf import settings
 from django.utils import timezone
 
 from apps.channels.models import Channel
+from apps.core.models import Organization
+from apps.core.tenancy import org_context
 from apps.inbox.models import Message
 
 from .adapters import AIError, mock_embedding
@@ -108,9 +110,15 @@ def generar_reporte(canal: Channel, desde, hasta) -> AIReport:
 def generar_semanal(hoy=None) -> int:
     desde, hasta = semana_anterior(hoy)
     n = 0
-    for canal in Channel.objects.filter(activo=True).select_related("organizacion"):
+    canales = (
+        Channel.objects.unscoped()
+        .filter(activo=True, organizacion__estado=Organization.Estado.ACTIVA)
+        .select_related("organizacion")
+    )
+    for canal in canales:
         try:
-            generar_reporte(canal, desde, hasta)
+            with org_context(canal.organizacion):
+                generar_reporte(canal, desde, hasta)
             n += 1
         except Exception:  # noqa: BLE001 - un canal no debe frenar a los demás
             logger.exception("Reporte de IA falló para el canal %s", canal.id)

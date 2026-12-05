@@ -421,6 +421,19 @@ class CaseSerializer(serializers.ModelSerializer):
                 )
         return value
 
+    def validate_conversacion_id(self, value: int | None):
+        request = self.context.get("request")
+        if value is not None and request and request.user.organizacion_id:
+            from apps.inbox.models import Conversation
+
+            if not Conversation.objects.filter(
+                pk=value, organizacion_id=request.user.organizacion_id
+            ).exists():
+                raise serializers.ValidationError(
+                    "La conversación indicada no pertenece a tu organización."
+                )
+        return value
+
     def validate_etiquetas_ids(self, value: list[ContactTag]):
         request = self.context.get("request")
         if request and request.user.organizacion_id:

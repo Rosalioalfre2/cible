@@ -5,6 +5,7 @@ from django.utils import timezone
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import HEX_COLOR_VALIDATOR, Organization, User
+from apps.core.tenancy import OrgScopedManager
 
 
 class AlliedOrganization(models.Model):
@@ -31,6 +32,7 @@ class AlliedOrganization(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -59,6 +61,8 @@ class ContactTag(models.Model):
     )
     descripcion = models.CharField(max_length=180, blank=True, default="")
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Etiqueta de Contacto"
@@ -112,6 +116,7 @@ class CustomFieldDefinition(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -181,6 +186,7 @@ class Contact(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True, db_index=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -233,6 +239,8 @@ class HabeasDataRecord(models.Model):
     )
     ip = models.GenericIPAddressField(null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Registro Habeas Data"
@@ -330,6 +338,7 @@ class HabeasDataRequest(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:

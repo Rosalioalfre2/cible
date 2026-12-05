@@ -4,6 +4,7 @@ from rest_framework import serializers
 from apps.channels.models import Channel
 from apps.channels.validators import validate_safe_media_upload
 from apps.core.models import Department, User
+from apps.core.storage import sign_inbox_attachment
 from apps.inbox.models import ACDRule, Conversation, InternalNote, Message, QuickReply, SLAPolicy
 from apps.inbox.services import (
     compute_sla_status,
@@ -127,8 +128,10 @@ class MessageSerializer(serializers.ModelSerializer):
     def get_archivo_url(self, obj: Message) -> str | None:
         if not obj.archivo:
             return None
+        sig = sign_inbox_attachment(mensaje_id=obj.id, organizacion_id=obj.organizacion_id)
+        path = f"/api/inbox/adjuntos/{obj.id}/?sig={sig}"
         request = self.context.get("request")
-        return request.build_absolute_uri(obj.archivo.url) if request else obj.archivo.url
+        return request.build_absolute_uri(path) if request else path
 
 
 class SendMessageRequestSerializer(serializers.Serializer):
@@ -331,6 +334,19 @@ class ConversationSerializer(serializers.ModelSerializer):
         if value and request and request.user.organizacion_id:
             if value.organizacion_id != request.user.organizacion_id:
                 raise serializers.ValidationError("El asesor no pertenece a tu organización.")
+        return value
+
+    def validate_contacto_id_ref(self, value: int | None):
+        request = self.context.get("request")
+        if value is not None and request and request.user.organizacion_id:
+            from apps.contacts.models import Contact
+
+            if not Contact.objects.filter(
+                pk=value, organizacion_id=request.user.organizacion_id
+            ).exists():
+                raise serializers.ValidationError(
+                    "El contacto indicado no pertenece a tu organización."
+                )
         return value
 
 

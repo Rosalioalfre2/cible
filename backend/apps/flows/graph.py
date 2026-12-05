@@ -22,7 +22,7 @@ def catalogo() -> dict:
             "triggers": TIPOS_TRIGGER, "operadores": OPERADORES, "validaciones_captura": VALIDACIONES}
 
 
-def validar_grafo(grafo) -> list[str]:
+def validar_grafo(grafo, *, organizacion_id: int | None = None) -> list[str]:
     """Devuelve la lista de errores en español; vacía si el grafo es ejecutable."""
     if not isinstance(grafo, dict):
         return ["El grafo debe ser un objeto con 'nodes' y 'edges'."]
@@ -30,6 +30,15 @@ def validar_grafo(grafo) -> list[str]:
     if not isinstance(nodos, list) or not isinstance(aristas, list):
         return ["El grafo debe incluir las listas 'nodes' y 'edges'."]
     errores, ids = [], set()
+    areas_validas: set[int] | None = None
+    if organizacion_id is not None:
+        from apps.core.models import Department
+
+        areas_validas = set(
+            Department.objects.unscoped()
+            .filter(organizacion_id=organizacion_id)
+            .values_list("id", flat=True)
+        )
     for n in nodos:
         if not isinstance(n, dict) or not n.get("id"):
             errores.append("Todo nodo necesita un 'id'.")
@@ -56,6 +65,16 @@ def validar_grafo(grafo) -> list[str]:
             ops = data.get("opciones") or []
             if not all(isinstance(o, dict) and o.get("id") and o.get("titulo") for o in ops):
                 errores.append(f"Nodo {n['id']}: cada opción necesita 'id' y 'titulo'.")
+        if tipo == "derivar" and areas_validas is not None and data.get("area_id") not in (None, ""):
+            try:
+                area_id_int = int(data["area_id"])
+            except (TypeError, ValueError):
+                errores.append(f"Nodo {n['id']}: 'area_id' inválido.")
+            else:
+                if area_id_int not in areas_validas:
+                    errores.append(
+                        f"Nodo {n['id']}: el área indicada no pertenece a tu organización."
+                    )
     if sum(1 for n in nodos if isinstance(n, dict) and n.get("type") == "trigger") != 1:
         errores.append("El flujo debe tener exactamente un disparador.")
     for a in aristas:

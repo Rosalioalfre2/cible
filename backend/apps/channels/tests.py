@@ -121,7 +121,7 @@ def test_meta_webhook_challenge_and_hmac_verification(env):
 
     # Challenge válido
     ok = anon.get(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
         {
             "hub.mode": "subscribe",
             "hub.verify_token": "ong-verify-token",
@@ -133,7 +133,7 @@ def test_meta_webhook_challenge_and_hmac_verification(env):
 
     # Challenge inválido
     bad = anon.get(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
         {
             "hub.mode": "subscribe",
             "hub.verify_token": "wrong-token",
@@ -177,7 +177,7 @@ def test_meta_webhook_challenge_and_hmac_verification(env):
 
     # Firma ausente / inválida -> 403 y auditoría
     bad_sig = anon.post(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
         data=raw,
         content_type="application/json",
         HTTP_X_HUB_SIGNATURE_256="sha256=0000000000000000",
@@ -189,7 +189,7 @@ def test_meta_webhook_challenge_and_hmac_verification(env):
     # Firma HMAC válida -> 200 e ingesta
     sig = compute_meta_hmac_signature(raw, "super-meta-secret-key")
     good = anon.post(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
         data=raw,
         content_type="application/json",
         HTTP_X_HUB_SIGNATURE_256=sig,
@@ -204,7 +204,7 @@ def test_meta_webhook_challenge_and_hmac_verification(env):
 
     # Idempotencia: reenvío del mismo webhook no duplica mensaje
     dup = anon.post(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ch.webhook_public_token}/",
         data=raw,
         content_type="application/json",
         HTTP_X_HUB_SIGNATURE_256=sig,
@@ -257,7 +257,7 @@ def test_instagram_comment_and_messenger_dm_webhooks(env):
     }
     raw_ig = json.dumps(ig_payload).encode("utf-8")
     r_ig = anon.post(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{ig.webhook_public_token}/",
         data=raw_ig,
         content_type="application/json",
         HTTP_X_HUB_SIGNATURE_256=compute_meta_hmac_signature(raw_ig, "ig-secret-123"),
@@ -286,7 +286,7 @@ def test_instagram_comment_and_messenger_dm_webhooks(env):
     }
     raw_fb = json.dumps(fb_payload).encode("utf-8")
     r_fb = anon.post(
-        "/api/channels/webhooks/meta/",
+        f"/api/channels/webhooks/meta/{fb.webhook_public_token}/",
         data=raw_fb,
         content_type="application/json",
         HTTP_X_HUB_SIGNATURE_256=compute_meta_hmac_signature(raw_fb, "fb-secret-456"),

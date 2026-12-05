@@ -3,6 +3,8 @@ from django.db import models
 
 from apps.channels.models import Channel
 from apps.core.models import Organization
+from apps.core.storage import org_social_attachment_upload_to
+from apps.core.tenancy import OrgScopedManager
 
 TIPOS_SOCIALES = [Channel.TipoCanal.INSTAGRAM, Channel.TipoCanal.MESSENGER]
 
@@ -32,6 +34,8 @@ class Comment(models.Model):
     )
     comentado_en = models.DateTimeField(null=True, blank=True)
     recibido_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Comentario"
@@ -69,6 +73,8 @@ class CommentRule(models.Model):
     )
     creado_en = models.DateTimeField(auto_now_add=True)
 
+    objects = OrgScopedManager()
+
     class Meta:
         verbose_name = "Regla de comentarios"
         verbose_name_plural = "Reglas de comentarios"
@@ -92,7 +98,7 @@ class ScheduledPost(models.Model):
     organizacion = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="publicaciones")
     canal = models.ForeignKey(Channel, on_delete=models.CASCADE, related_name="publicaciones")
     texto = models.TextField(blank=True, default="")
-    adjunto = models.FileField(upload_to="social/%Y/%m/", blank=True, null=True)
+    adjunto = models.FileField(upload_to=org_social_attachment_upload_to, blank=True, null=True)
     adjunto_tipo = models.CharField(max_length=8, blank=True, default="")  # image | video
     programada_en = models.DateTimeField(null=True, blank=True, db_index=True)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.BORRADOR, db_index=True)
@@ -105,6 +111,8 @@ class ScheduledPost(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
     )
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Publicación programada"

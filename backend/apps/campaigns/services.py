@@ -14,6 +14,8 @@ from apps.campaigns.models import (
 )
 from apps.channels.adapters import send_outbound_message
 from apps.contacts.models import Contact
+from apps.core.models import Organization
+from apps.core.tenancy import org_context
 from apps.inbox.models import Conversation
 
 
@@ -118,43 +120,48 @@ def iniciar_campana(campana: Campaign) -> None:
 
 def procesar_lote(campana_id: int) -> bool:
     """Envía hasta `mensajes_por_minuto` destinatarios. True si quedan pendientes."""
-    campana = Campaign.objects.select_related("canal", "plantilla", "organizacion").get(pk=campana_id)
-    if campana.estado != Campaign.Estado.EN_CURSO:
+    campana = (
+        Campaign.objects.unscoped()
+        .select_related("canal", "plantilla", "organizacion")
+        .get(pk=campana_id)
+    )
+    if campana.estado != Campaign.Estado.EN_CURSO or not campana.organizacion.activo:
         return False
-    cfg = config_org(campana.organizacion)
-    ahora = timezone.now()
-    with transaction.atomic():
-        lote = list(
-            CampaignRecipient.objects.select_for_update(skip_locked=True)
-            .select_related("contacto")
-            .filter(campana=campana, estado=CampaignRecipient.Estado.PENDIENTE)
-            .filter(Q(proximo_intento_en__isnull=True) | Q(proximo_intento_en__lte=ahora))[
-                : cfg.mensajes_por_minuto
-            ]
-        )
-        for d in lote:
-            motivo = _bloqueo(d.contacto)  # revalida: pudo hacer opt-out tras preparar
-            if motivo:
-                d.estado, d.error = CampaignRecipient.Estado.OMITIDO, motivo
-            else:
-                ok, err = _enviar(campana.canal, d.contacto, campana.plantilla, campana.mensaje)
-                d.intentos += 1
-                if ok:
-                    d.estado, d.enviado_en, d.error = CampaignRecipient.Estado.ENVIADO, timezone.now(), ""
-                elif d.intentos >= cfg.max_reintentos:
-                    d.estado, d.error = CampaignRecipient.Estado.FALLIDO, err
+    with org_context(campana.organizacion):
+        cfg = config_org(campana.organizacion)
+        ahora = timezone.now()
+        with transaction.atomic():
+            lote = list(
+                CampaignRecipient.objects.select_for_update(skip_locked=True)
+                .select_related("contacto")
+                .filter(campana=campana, estado=CampaignRecipient.Estado.PENDIENTE)
+                .filter(Q(proximo_intento_en__isnull=True) | Q(proximo_intento_en__lte=ahora))[
+                    : cfg.mensajes_por_minuto
+                ]
+            )
+            for d in lote:
+                motivo = _bloqueo(d.contacto)  # revalida: pudo hacer opt-out tras preparar
+                if motivo:
+                    d.estado, d.error = CampaignRecipient.Estado.OMITIDO, motivo
                 else:
-                    d.error = err
-                    d.proximo_intento_en = timezone.now() + timedelta(minutes=cfg.reintento_minutos)
-            d.save()
-    quedan = CampaignRecipient.objects.filter(
-        campana=campana, estado=CampaignRecipient.Estado.PENDIENTE
-    ).exists()
-    if not quedan:
-        campana.estado = Campaign.Estado.COMPLETADA
-        campana.finalizada_en = timezone.now()
-        campana.save(update_fields=["estado", "finalizada_en"])
-    return quedan
+                    ok, err = _enviar(campana.canal, d.contacto, campana.plantilla, campana.mensaje)
+                    d.intentos += 1
+                    if ok:
+                        d.estado, d.enviado_en, d.error = CampaignRecipient.Estado.ENVIADO, timezone.now(), ""
+                    elif d.intentos >= cfg.max_reintentos:
+                        d.estado, d.error = CampaignRecipient.Estado.FALLIDO, err
+                    else:
+                        d.error = err
+                        d.proximo_intento_en = timezone.now() + timedelta(minutes=cfg.reintento_minutos)
+                d.save()
+        quedan = CampaignRecipient.objects.filter(
+            campana=campana, estado=CampaignRecipient.Estado.PENDIENTE
+        ).exists()
+        if not quedan:
+            campana.estado = Campaign.Estado.COMPLETADA
+            campana.finalizada_en = timezone.now()
+            campana.save(update_fields=["estado", "finalizada_en"])
+        return quedan
 
 
 def resumen_campana(campana: Campaign) -> dict:
@@ -183,30 +190,38 @@ def procesar_secuencias() -> int:
     """Envía los pasos vencidos y agenda el siguiente. Devuelve cuántos envió."""
     enviados = 0
     ahora = timezone.now()
-    vencidas = SequenceEnrollment.objects.select_related(
-        "secuencia__canal", "contacto"
-    ).filter(estado=SequenceEnrollment.Estado.ACTIVA, proximo_envio_en__lte=ahora, secuencia__activa=True)
+    vencidas = (
+        SequenceEnrollment.objects.unscoped()
+        .select_related("secuencia__canal", "secuencia__organizacion", "contacto")
+        .filter(
+            estado=SequenceEnrollment.Estado.ACTIVA,
+            proximo_envio_en__lte=ahora,
+            secuencia__activa=True,
+            secuencia__organizacion__estado=Organization.Estado.ACTIVA,
+        )
+    )
     for ins in vencidas:
-        if _bloqueo(ins.contacto):
-            ins.estado = SequenceEnrollment.Estado.DETENIDA
-            ins.save(update_fields=["estado"])
-            continue
-        pasos = list(ins.secuencia.pasos.select_related("plantilla"))
-        if ins.paso_actual >= len(pasos):
-            ins.estado = SequenceEnrollment.Estado.COMPLETADA
-            ins.save(update_fields=["estado"])
-            continue
-        paso = pasos[ins.paso_actual]
-        ok, _ = _enviar(ins.secuencia.canal, ins.contacto, paso.plantilla, paso.mensaje)
-        if not ok:  # reintenta en el siguiente ciclo
-            continue
-        enviados += 1
-        ins.paso_actual += 1
-        if ins.paso_actual >= len(pasos):
-            ins.estado = SequenceEnrollment.Estado.COMPLETADA
-        else:
-            ins.proximo_envio_en = ahora + timedelta(hours=pasos[ins.paso_actual].espera_horas)
-        ins.save()
+        with org_context(ins.secuencia.organizacion):
+            if _bloqueo(ins.contacto):
+                ins.estado = SequenceEnrollment.Estado.DETENIDA
+                ins.save(update_fields=["estado"])
+                continue
+            pasos = list(ins.secuencia.pasos.select_related("plantilla"))
+            if ins.paso_actual >= len(pasos):
+                ins.estado = SequenceEnrollment.Estado.COMPLETADA
+                ins.save(update_fields=["estado"])
+                continue
+            paso = pasos[ins.paso_actual]
+            ok, _ = _enviar(ins.secuencia.canal, ins.contacto, paso.plantilla, paso.mensaje)
+            if not ok:  # reintenta en el siguiente ciclo
+                continue
+            enviados += 1
+            ins.paso_actual += 1
+            if ins.paso_actual >= len(pasos):
+                ins.estado = SequenceEnrollment.Estado.COMPLETADA
+            else:
+                ins.proximo_envio_en = ahora + timedelta(hours=pasos[ins.paso_actual].espera_horas)
+            ins.save()
     return enviados
 
 
@@ -276,14 +291,21 @@ def reporte_csat(org, desde=None, hasta=None) -> dict:
 
 
 def lanzar_programadas() -> int:
-    """Inicia campañas programadas cuya hora ya llegó."""
+    """Inicia campañas programadas cuya hora ya llegó (solo organizaciones activas)."""
     n = 0
-    for c in Campaign.objects.filter(
-        estado=Campaign.Estado.PROGRAMADA, programada_en__lte=timezone.now()
+    for c in (
+        Campaign.objects.unscoped()
+        .select_related("organizacion")
+        .filter(
+            estado=Campaign.Estado.PROGRAMADA,
+            programada_en__lte=timezone.now(),
+            organizacion__estado=Organization.Estado.ACTIVA,
+        )
     ):
-        iniciar_campana(c)
-        encolar_lote(c.id)
-        n += 1
+        with org_context(c.organizacion):
+            iniciar_campana(c)
+            encolar_lote(c.id)
+            n += 1
     return n
 
 

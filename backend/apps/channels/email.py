@@ -637,12 +637,15 @@ def parse_raw_email(raw_bytes: bytes) -> tuple[ParsedEmail | None, str]:
 
 def _save_email_attachments(
     attachments: list[ParsedEmailAttachment],
+    *,
+    organizacion_id: int | None = None,
 ) -> tuple[list[dict], list[dict], tuple[str, bytes, str] | None]:
-    """Valida y persiste adjuntos de correo en MEDIA_ROOT (`/app/media`)."""
+    """Valida y persiste adjuntos de correo en MEDIA_ROOT con prefijo por organización."""
     saved: list[dict] = []
     rejected: list[dict] = []
     first_file: tuple[str, bytes, str] | None = None
     now = timezone.now()
+    org_prefix = f"org_{organizacion_id}/" if organizacion_id else ""
 
     for att in attachments:
         ok, err = validate_email_attachment_bytes(att.filename, att.content_type, att.data)
@@ -658,7 +661,7 @@ def _save_email_attachments(
             continue
 
         safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(att.filename).name)[:100] or "adjunto"
-        rel_path = f"inbox/attachments/email/{now:%Y/%m}/{uuid.uuid4().hex[:12]}_{safe_name}"
+        rel_path = f"{org_prefix}inbox/attachments/email/{now:%Y/%m}/{uuid.uuid4().hex[:12]}_{safe_name}"
         stored_path = default_storage.save(rel_path, ContentFile(att.data))
         url = default_storage.url(stored_path)
         saved.append(
@@ -804,7 +807,9 @@ def ingest_raw_email(
         )
 
     conversation, is_new = _resolve_email_conversation(channel, parsed)
-    saved_attachments, rejected_attachments, first_file = _save_email_attachments(parsed.attachments)
+    saved_attachments, rejected_attachments, first_file = _save_email_attachments(
+        parsed.attachments, organizacion_id=channel.organizacion_id
+    )
 
     msg_tipo = Message.TipoMensaje.TEXT
     media_url = ""
@@ -849,6 +854,17 @@ def ingest_raw_email(
         estado_entrega=Message.EstadoEntrega.RECIBIDO,
         metadata=msg_metadata,
     )
+    if saved_attachments:
+        from apps.core.storage import sign_inbox_attachment
+
+        for idx, att in enumerate(saved_attachments):
+            sig = sign_inbox_attachment(
+                mensaje_id=message.id, organizacion_id=channel.organizacion_id, idx=idx
+            )
+            att["url"] = f"/api/inbox/adjuntos/{message.id}/?idx={idx}&sig={sig}"
+        message.media_url = saved_attachments[0]["url"]
+        message.metadata = {**msg_metadata, "attachments": saved_attachments}
+        message.save(update_fields=["media_url", "metadata"])
     if first_file is not None:
         fname, fbytes, _fmime = first_file
         message.archivo.save(fname, ContentFile(fbytes), save=True)

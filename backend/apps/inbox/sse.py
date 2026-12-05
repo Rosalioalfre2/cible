@@ -24,39 +24,45 @@ def _extract_jwt_token(request) -> str:
     return (request.GET.get("token") or "").strip()
 
 
-def _authenticate_sse_user(raw_token: str) -> tuple[User | None, bool, set[int]]:
-    """Valida JWT y permisos para el stream SSE.
+def _authenticate_sse_user(raw_token: str) -> tuple[User | None, bool, bool, set[int]]:
+    """Valida JWT, estado activo de la organización y permisos para el stream SSE.
 
-    Retorna `(user, can_view_all, department_ids)`.
+    Retorna `(user, org_suspended, can_view_all, department_ids)`.
     """
     if not raw_token:
-        return None, False, set()
+        return None, False, False, set()
     jwt_auth = JWTAuthentication()
     try:
         validated = jwt_auth.get_validated_token(raw_token)
         user = jwt_auth.get_user(validated)
     except (InvalidToken, TokenError, Exception):
-        return None, False, set()
+        return None, False, False, set()
 
     if not user or not user.is_active or not user.organizacion_id:
-        return None, False, set()
+        return None, False, False, set()
+
+    if not user.organizacion.activo:
+        return user, True, False, set()
 
     if not user.has_perm_code("inbox:conversacion:ver"):
-        return user, False, set()
+        return user, False, False, set()
 
     can_view_all = user.has_perm_code("inbox:conversacion:ver_todas")
     dept_ids = set(user.departamentos.values_list("id", flat=True))
-    return user, can_view_all, dept_ids
+    return user, False, can_view_all, dept_ids
 
 
 def _event_visible_to_user(
     envelope: dict,
     *,
+    organizacion_id: int | None = None,
     user_id: int,
     can_view_all: bool,
     dept_ids: set[int],
 ) -> bool:
-    """Filtra eventos SSE según visibilidad del usuario en la bandeja."""
+    """Filtra eventos SSE por organización (defensa en profundidad) y visibilidad del usuario."""
+    if organizacion_id is not None and envelope.get("organizacion_id") != organizacion_id:
+        return False
     if can_view_all:
         return True
     data = envelope.get("data") or {}
@@ -132,6 +138,7 @@ async def _stream_postgres_events(
                     continue
                 if not _event_visible_to_user(
                     envelope,
+                    organizacion_id=organizacion_id,
                     user_id=user_id,
                     can_view_all=can_view_all,
                     dept_ids=dept_ids,
@@ -182,6 +189,7 @@ async def _stream_local_events(
                 continue
             if not _event_visible_to_user(
                 envelope,
+                organizacion_id=organizacion_id,
                 user_id=user_id,
                 can_view_all=can_view_all,
                 dept_ids=dept_ids,
@@ -211,11 +219,18 @@ async def inbox_sse_stream_view(request):
         return JsonResponse({"detail": "Método no permitido."}, status=405)
 
     raw_token = _extract_jwt_token(request)
-    user, can_view_all, dept_ids = await sync_to_async(_authenticate_sse_user)(raw_token)
+    user, org_suspended, can_view_all, dept_ids = await sync_to_async(_authenticate_sse_user)(
+        raw_token
+    )
     if user is None:
         return JsonResponse(
             {"detail": "Autenticación requerida para conectar al stream en tiempo real."},
             status=401,
+        )
+    if org_suspended:
+        return JsonResponse(
+            {"detail": "Tu organización se encuentra suspendida."},
+            status=403,
         )
     has_perm = await sync_to_async(user.has_perm_code)("inbox:conversacion:ver")
     if not has_perm:

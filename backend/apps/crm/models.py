@@ -5,6 +5,7 @@ from simple_history.models import HistoricalRecords
 
 from apps.contacts.models import AlliedOrganization, Contact, ContactTag
 from apps.core.models import HEX_COLOR_VALIDATOR, Department, Organization, User
+from apps.core.tenancy import OrgScopedManager
 
 
 class Board(models.Model):
@@ -35,6 +36,7 @@ class Board(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -71,6 +73,7 @@ class BoardStage(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager(org_field="tablero__organizacion_id")
     history = HistoricalRecords()
 
     class Meta:
@@ -102,6 +105,8 @@ class ActivityType(models.Model):
     orden = models.PositiveIntegerField(default=0)
     activo = models.BooleanField(default=True, db_index=True)
     creado_en = models.DateTimeField(auto_now_add=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Tipo de Actividad"
@@ -189,6 +194,7 @@ class Case(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True, db_index=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -286,6 +292,7 @@ class CaseActivity(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -349,6 +356,7 @@ class CaseNote(models.Model):
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
+    objects = OrgScopedManager()
     history = HistoricalRecords()
 
     class Meta:
@@ -408,6 +416,8 @@ class CaseDerivation(models.Model):
     )
     motivo = models.TextField()
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
 
     class Meta:
         verbose_name = "Derivación de Caso"
