@@ -295,6 +295,16 @@ class User(AbstractUser):
     bloqueado_hasta = models.DateTimeField(null=True, blank=True)
     ultimo_cambio_password = models.DateTimeField(null=True, blank=True)
     debe_cambiar_password = models.BooleanField(default=False)
+    google_sub = models.CharField(
+        "ID de Google",
+        max_length=255,
+        unique=True,
+        null=True,
+        blank=True,
+        db_index=True,
+    )
+    google_email = models.EmailField("Correo de Google", blank=True, default="")
+    google_vinculado_en = models.DateTimeField("Google vinculado en", null=True, blank=True)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 

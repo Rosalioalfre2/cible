@@ -2,8 +2,15 @@ from django.urls import include, path
 from rest_framework.routers import DefaultRouter
 
 from apps.core.views import (
+    AuthProvidersView,
     ChangePasswordView,
     DepartmentViewSet,
+    GoogleAuthCallbackView,
+    GoogleAuthStartView,
+    GoogleAuthVerify2FAView,
+    GoogleLinkConfirmView,
+    GoogleLinkStartView,
+    GoogleUnlinkView,
     HealthView,
     LoginView,
     LogoutAllSessionsView,
@@ -32,7 +39,22 @@ urlpatterns = [
     path("branding/", PublicBrandingView.as_view(), name="public-branding"),
     path("organizacion/", OrganizationConfigView.as_view(), name="organizacion-config"),
     path("permisos/", PermissionCatalogView.as_view(), name="permisos-catalog"),
+    path("auth/providers/", AuthProvidersView.as_view(), name="auth-providers"),
     path("auth/login/", LoginView.as_view(), name="auth-login"),
+    path("auth/google/start/", GoogleAuthStartView.as_view(), name="auth-google-start"),
+    path("auth/google/callback/", GoogleAuthCallbackView.as_view(), name="auth-google-callback"),
+    path(
+        "auth/google/verify-2fa/",
+        GoogleAuthVerify2FAView.as_view(),
+        name="auth-google-verify-2fa",
+    ),
+    path("auth/google/link/start/", GoogleLinkStartView.as_view(), name="auth-google-link-start"),
+    path(
+        "auth/google/link/confirm/",
+        GoogleLinkConfirmView.as_view(),
+        name="auth-google-link-confirm",
+    ),
+    path("auth/google/unlink/", GoogleUnlinkView.as_view(), name="auth-google-unlink"),
     path("auth/refresh/", RefreshTokenView.as_view(), name="auth-refresh"),
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/logout-all/", LogoutAllSessionsView.as_view(), name="auth-logout-all"),

@@ -56,7 +56,13 @@ const authMiddleware: Middleware = {
     return request;
   },
   async onResponse({ request, response }) {
-    if (response.status === 401 && !request.url.includes("/auth/login/") && !request.url.includes("/auth/refresh/")) {
+    if (
+      response.status === 401 &&
+      !request.url.includes("/auth/login/") &&
+      !request.url.includes("/auth/refresh/") &&
+      !request.url.includes("/auth/google/callback/") &&
+      !request.url.includes("/auth/google/verify-2fa/")
+    ) {
       const newAccess = await tryRefreshAccessToken();
       if (newAccess) {
         const retry = new Request(request, {

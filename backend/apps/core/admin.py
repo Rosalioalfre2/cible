@@ -91,7 +91,7 @@ class UserAdmin(SimpleHistoryAdmin):
         "requiere_2fa",
     )
     list_filter = ("organizacion", "rol", "is_superuser", "is_active", "requiere_2fa")
-    search_fields = ("email", "nombre_completo")
+    search_fields = ("email", "google_email", "nombre_completo")
 
     @admin.display(boolean=True, description="Admin plataforma")
     def es_admin_plataforma_col(self, obj: User) -> bool:

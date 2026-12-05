@@ -4,6 +4,9 @@ Todos los cambios relevantes de Cible se documentan aquí. El formato sigue [Kee
 
 ## [Sin publicar]
 
+### Agregado
+- Autenticación con Google (OAuth 2.0 / OIDC con PKCE `S256`, `state` de un solo uso y validación RS256 de `id_token` + `nonce`) configurable por despliegue (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`), acceso restringido a usuarios existentes, soporte obligatorio de 2FA (TOTP) cuando está activo, vinculación/desvinculación desde `/seguridad` y registro en auditoría.
+
 ## [0.1.0] - 2026-12-04
 
 Primera versión alfa.

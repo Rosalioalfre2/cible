@@ -55,6 +55,7 @@ Cada dominio registrado debe estar en `DJANGO_ALLOWED_HOSTS` (lista separada por
 2. El proxy reenvía `Host` (o `X-Forwarded-Host` con `DJANGO_USE_X_FORWARDED_HOST=true`).
 3. Dominio en `DJANGO_ALLOWED_HOSTS` y su origen en `DJANGO_CORS_ALLOWED_ORIGINS`; reinicia el backend.
 4. Dominio registrado en la organización. Comprueba: `curl -H "Host: crm.sol.org" https://<proxy>/api/core/branding/` devuelve la marca de esa organización.
+5. Si usas autenticación con Google (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`), añade `https://<dominio>/login/google/callback` a los URI de redireccionamiento autorizados en Google Cloud Console.
 
 ## 3. Seguridad del administrador de plataforma
 - El login exige el código TOTP si el usuario tiene un dispositivo confirmado (prueba `test_login_de_admin_de_plataforma_exige_segundo_factor`).

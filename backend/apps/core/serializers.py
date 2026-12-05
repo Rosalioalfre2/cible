@@ -190,6 +190,7 @@ class UserSerializer(serializers.ModelSerializer):
     )
     password = serializers.CharField(write_only=True, required=False, min_length=8)
     tiene_2fa_activo = serializers.SerializerMethodField()
+    google_vinculado = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -207,6 +208,9 @@ class UserSerializer(serializers.ModelSerializer):
             "en_servicio",
             "requiere_2fa",
             "tiene_2fa_activo",
+            "google_vinculado",
+            "google_email",
+            "google_vinculado_en",
             "avatar",
             "avatar_url",
             "is_active",
@@ -215,7 +219,14 @@ class UserSerializer(serializers.ModelSerializer):
             "last_login",
             "creado_en",
         ]
-        read_only_fields = ["is_superuser", "last_login", "creado_en"]
+        read_only_fields = [
+            "is_superuser",
+            "last_login",
+            "creado_en",
+            "google_vinculado",
+            "google_email",
+            "google_vinculado_en",
+        ]
         extra_kwargs = {
             "avatar": {"write_only": True, "required": False, "allow_null": True},
         }
@@ -223,6 +234,10 @@ class UserSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.BooleanField())
     def get_tiene_2fa_activo(self, obj: User) -> bool:
         return TOTPDevice.objects.filter(user=obj, confirmed=True).exists()
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_google_vinculado(self, obj: User) -> bool:
+        return bool(obj.google_sub)
 
     @extend_schema_field(serializers.URLField(allow_null=True))
     def get_avatar_url(self, obj: User) -> str | None:
@@ -311,6 +326,32 @@ class LoginResponseSerializer(serializers.Serializer):
     refresh = serializers.CharField(required=False)
     requires_2fa = serializers.BooleanField(default=False)
     user = MeSerializer(required=False)
+
+
+class AuthProvidersSerializer(serializers.Serializer):
+    google_enabled = serializers.BooleanField()
+
+
+class GoogleAuthStartRequestSerializer(serializers.Serializer):
+    redirect_uri = serializers.URLField(required=False, allow_blank=True)
+
+
+class GoogleAuthStartResponseSerializer(serializers.Serializer):
+    authorization_url = serializers.URLField()
+
+
+class GoogleAuthCallbackRequestSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    state = serializers.CharField()
+
+
+class GoogleLoginResponseSerializer(LoginResponseSerializer):
+    challenge_token = serializers.CharField(required=False)
+
+
+class GoogleVerify2FARequestSerializer(serializers.Serializer):
+    challenge_token = serializers.CharField()
+    totp_code = serializers.CharField(min_length=6, max_length=10)
 
 
 class RefreshRequestSerializer(serializers.Serializer):

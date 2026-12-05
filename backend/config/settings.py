@@ -255,3 +255,8 @@ AI_REPORT_MAX_TOPICS = int(os.getenv("AI_REPORT_MAX_TOPICS", "5"))
 AI_REPORT_TOPIC_SIMILARITY = float(os.getenv("AI_REPORT_TOPIC_SIMILARITY", "0.5"))
 AI_REPORT_NEGATIVE_ALERT_PCT = float(os.getenv("AI_REPORT_NEGATIVE_ALERT_PCT", "20"))
 AI_REPORT_NEGATIVE_MIN = int(os.getenv("AI_REPORT_NEGATIVE_MIN", "3"))
+
+# Autenticación con Google (OAuth 2.0 / OIDC) a nivel de despliegue.
+GOOGLE_OAUTH_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_OAUTH_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "").strip()
+GOOGLE_OAUTH_REDIRECT_URI = os.getenv("GOOGLE_REDIRECT_URI", "").strip()

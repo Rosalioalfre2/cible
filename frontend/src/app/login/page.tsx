@@ -8,6 +8,7 @@ import {
   Box,
   Button,
   CircularProgress,
+  Divider,
   IconButton,
   Paper,
   Skeleton,
@@ -16,7 +17,13 @@ import {
   Typography,
 } from "@mui/material";
 import { Lock, Moon, ShieldCheck, Sun } from "lucide-react";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { apiClient } from "@/lib/api";
+import {
+  getGoogleRedirectUri,
+  setGoogleOAuthMode,
+  useAuthProviders,
+} from "@/lib/googleAuth";
 import { useMarcaPublica } from "@/lib/marca";
 import { useAuthStore } from "@/store/useAuthStore";
 import { parseApiError } from "@/utils/apiError";
@@ -26,6 +33,7 @@ export default function LoginPage() {
   const router = useRouter();
   const branding = useAuthStore((s) => s.branding);
   const { isPending: marcaCargando } = useMarcaPublica();
+  const { data: authProviders } = useAuthProviders();
   const themeMode = useAuthStore((s) => s.themeMode);
   const toggleTheme = useAuthStore((s) => s.toggleTheme);
   const setSession = useAuthStore((s) => s.setSession);
@@ -35,6 +43,7 @@ export default function LoginPage() {
   const [totpCode, setTotpCode] = useState("");
   const [requires2FA, setRequires2FA] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const logoSrc =
@@ -76,6 +85,26 @@ export default function LoginPage() {
       setErrorMsg(parseApiError(err, "No se pudo conectar con el servidor.").message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    setErrorMsg(null);
+    setGoogleLoading(true);
+    try {
+      const { data, error } = await apiClient.POST("/api/core/auth/google/start/", {
+        body: { redirect_uri: getGoogleRedirectUri() },
+      });
+      if (error || !data?.authorization_url) {
+        setErrorMsg(parseApiError(error, "No se pudo iniciar la autenticación con Google.").message);
+        setGoogleLoading(false);
+        return;
+      }
+      setGoogleOAuthMode("login");
+      window.location.assign(data.authorization_url);
+    } catch (err) {
+      setErrorMsg(parseApiError(err, "No se pudo conectar con el servidor.").message);
+      setGoogleLoading(false);
     }
   };
 
@@ -195,12 +224,36 @@ export default function LoginPage() {
             variant="contained"
             size="large"
             fullWidth
-            disabled={loading}
+            disabled={loading || googleLoading}
             startIcon={loading ? <CircularProgress size={16} color="inherit" /> : <Lock size={16} />}
             sx={{ py: 1.2, mt: 0.5 }}
           >
             {requires2FA ? "Verificar código y entrar" : "Iniciar sesión"}
           </Button>
+
+          {!requires2FA && authProviders?.google_enabled && (
+            <>
+              <Divider sx={{ my: 0.5 }}>
+                <Typography variant="caption" color="text.secondary">
+                  o
+                </Typography>
+              </Divider>
+              <Button
+                type="button"
+                variant="outlined"
+                size="large"
+                fullWidth
+                disabled={loading || googleLoading}
+                startIcon={
+                  googleLoading ? <CircularProgress size={16} color="inherit" /> : <GoogleIcon />
+                }
+                onClick={handleGoogleLogin}
+                sx={{ py: 1.15 }}
+              >
+                Continuar con Google
+              </Button>
+            </>
+          )}
 
           {requires2FA && (
             <Button

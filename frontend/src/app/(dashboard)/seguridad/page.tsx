@@ -13,9 +13,16 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { KeyRound, Lock, LogOut, ShieldCheck } from "lucide-react";
+import { KeyRound, Lock, LogOut, ShieldCheck, Unlink } from "lucide-react";
+import { GoogleIcon } from "@/components/auth/GoogleIcon";
 import { apiClient } from "@/lib/api";
+import {
+  getGoogleRedirectUri,
+  setGoogleOAuthMode,
+  useAuthProviders,
+} from "@/lib/googleAuth";
 import { useAuthStore } from "@/store/useAuthStore";
+import { formatDateTime } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
 
 export default function SeguridadPersonalPage() {
@@ -23,6 +30,7 @@ export default function SeguridadPersonalPage() {
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const clearSession = useAuthStore((s) => s.clearSession);
+  const { data: authProviders } = useAuthProviders();
 
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -117,6 +125,35 @@ export default function SeguridadPersonalPage() {
       router.replace("/login");
     } catch (err) {
       notifyError(err, "No se pudieron revocar las sesiones.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLinkGoogle = async () => {
+    setBusy(true);
+    try {
+      const { data, error } = await apiClient.POST("/api/core/auth/google/link/start/", {
+        body: { redirect_uri: getGoogleRedirectUri() },
+      });
+      if (error || !data?.authorization_url) throw error ?? new Error("No se pudo iniciar Google.");
+      setGoogleOAuthMode("link");
+      window.location.assign(data.authorization_url);
+    } catch (err) {
+      notifyError(err, "No se pudo iniciar la vinculación con Google.");
+      setBusy(false);
+    }
+  };
+
+  const handleUnlinkGoogle = async () => {
+    setBusy(true);
+    try {
+      const { data, error } = await apiClient.POST("/api/core/auth/google/unlink/");
+      if (error || !data) throw error;
+      setUser(data);
+      notifySuccess("Cuenta de Google desvinculada.");
+    } catch (err) {
+      notifyError(err, "No se pudo desvincular tu cuenta de Google.");
     } finally {
       setBusy(false);
     }
@@ -248,6 +285,65 @@ export default function SeguridadPersonalPage() {
             </CardContent>
           </Card>
         </Grid>
+
+        {(authProviders?.google_enabled || user?.google_vinculado) && (
+          <Grid size={{ xs: 12 }}>
+            <Card variant="outlined">
+              <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                    <GoogleIcon size={20} />
+                    <Typography variant="subtitle1" sx={{ fontWeight: 750 }}>
+                      Acceso con Google
+                    </Typography>
+                  </Box>
+                  <Chip
+                    size="small"
+                    color={user?.google_vinculado ? "success" : "default"}
+                    label={user?.google_vinculado ? "Vinculada" : "No vinculada"}
+                  />
+                </Box>
+
+                {user?.google_vinculado ? (
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                    <Alert severity="success">
+                      Tu cuenta está vinculada a <strong>{user.google_email}</strong>
+                      {user.google_vinculado_en ? ` desde el ${formatDateTime(user.google_vinculado_en)}` : ""}.
+                    </Alert>
+                    <Box>
+                      <Button
+                        color="error"
+                        variant="outlined"
+                        startIcon={<Unlink size={16} />}
+                        onClick={handleUnlinkGoogle}
+                        disabled={busy}
+                      >
+                        Desvincular cuenta de Google
+                      </Button>
+                    </Box>
+                  </Box>
+                ) : (
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                    <Typography variant="body2" color="text.secondary">
+                      Vincula tu cuenta de Google para iniciar sesión con un clic. Si tienes 2FA activo, Cible seguirá
+                      solicitando tu código de verificación al entrar.
+                    </Typography>
+                    <Box>
+                      <Button
+                        variant="outlined"
+                        startIcon={<GoogleIcon />}
+                        onClick={handleLinkGoogle}
+                        disabled={busy}
+                      >
+                        Vincular cuenta de Google
+                      </Button>
+                    </Box>
+                  </Box>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+        )}
       </Grid>
     </Box>
   );

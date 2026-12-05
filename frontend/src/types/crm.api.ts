@@ -1339,6 +1339,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/core/auth/google/callback/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_callback_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/auth/google/link/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_link_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/auth/google/link/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_link_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/auth/google/start/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_start_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/auth/google/unlink/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_unlink_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/core/auth/google/verify-2fa/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["core_auth_google_verify_2fa_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/core/auth/login/": {
         parameters: {
             query?: never;
@@ -1401,6 +1497,22 @@ export interface paths {
         options?: never;
         head?: never;
         patch: operations["core_auth_me_partial_update"];
+        trace?: never;
+    };
+    "/api/core/auth/providers/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["core_auth_providers_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/core/auth/refresh/": {
@@ -3642,6 +3754,9 @@ export interface components {
             /** @default false */
             automatico: boolean;
         };
+        AuthProviders: {
+            google_enabled: boolean;
+        };
         BackupItem: {
             id: string;
             /** Format: date-time */
@@ -4781,6 +4896,29 @@ export interface components {
             /** Format: date */
             hasta?: string;
         };
+        GoogleAuthCallbackRequestRequest: {
+            code: string;
+            state: string;
+        };
+        GoogleAuthStartRequestRequest: {
+            redirect_uri?: string;
+        };
+        GoogleAuthStartResponse: {
+            /** Format: uri */
+            authorization_url: string;
+        };
+        GoogleLoginResponse: {
+            access?: string;
+            refresh?: string;
+            /** @default false */
+            requires_2fa: boolean;
+            user?: components["schemas"]["Me"];
+            challenge_token?: string;
+        };
+        GoogleVerify2FARequestRequest: {
+            challenge_token: string;
+            totp_code: string;
+        };
         /**
          * @description * `pendiente` - Pendiente
          *     * `opt_in` - Autorizado (Opt-In)
@@ -5008,6 +5146,14 @@ export interface components {
             en_servicio?: boolean;
             requiere_2fa?: boolean;
             readonly tiene_2fa_activo: boolean;
+            readonly google_vinculado: boolean;
+            /**
+             * Correo de Google
+             * Format: email
+             */
+            readonly google_email: string;
+            /** Format: date-time */
+            readonly google_vinculado_en: string | null;
             /** Format: uri */
             readonly avatar_url: string | null;
             /**
@@ -6548,6 +6694,14 @@ export interface components {
             en_servicio?: boolean;
             requiere_2fa?: boolean;
             readonly tiene_2fa_activo: boolean;
+            readonly google_vinculado: boolean;
+            /**
+             * Correo de Google
+             * Format: email
+             */
+            readonly google_email: string;
+            /** Format: date-time */
+            readonly google_vinculado_en: string | null;
             /** Format: uri */
             readonly avatar_url: string | null;
             /**
@@ -9685,6 +9839,150 @@ export interface operations {
             };
         };
     };
+    core_auth_google_callback_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+                "multipart/form-data": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleLoginResponse"];
+                };
+            };
+        };
+    };
+    core_auth_google_link_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+                "multipart/form-data": components["schemas"]["GoogleAuthCallbackRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    core_auth_google_link_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GoogleAuthStartRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GoogleAuthStartRequestRequest"];
+                "multipart/form-data": components["schemas"]["GoogleAuthStartRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleAuthStartResponse"];
+                };
+            };
+        };
+    };
+    core_auth_google_start_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["GoogleAuthStartRequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GoogleAuthStartRequestRequest"];
+                "multipart/form-data": components["schemas"]["GoogleAuthStartRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleAuthStartResponse"];
+                };
+            };
+        };
+    };
+    core_auth_google_unlink_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    core_auth_google_verify_2fa_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleVerify2FARequestRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["GoogleVerify2FARequestRequest"];
+                "multipart/form-data": components["schemas"]["GoogleVerify2FARequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginResponse"];
+                };
+            };
+        };
+    };
     core_auth_login_create: {
         parameters: {
             query?: never;
@@ -9792,6 +10090,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    core_auth_providers_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthProviders"];
                 };
             };
         };

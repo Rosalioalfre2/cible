@@ -21,6 +21,17 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.authentication import emitir_refresh_token
+from apps.core.google_auth import (
+    GoogleAuthError,
+    consume_oauth_state,
+    create_2fa_challenge,
+    create_oauth_authorization,
+    delete_2fa_challenge,
+    exchange_code_for_identity,
+    get_2fa_challenge,
+    is_google_oauth_enabled,
+    record_2fa_challenge_failure,
+)
 from apps.core.models import (
     Department,
     Organization,
@@ -37,8 +48,14 @@ from apps.core.permissions import (
     require_permission,
 )
 from apps.core.serializers import (
+    AuthProvidersSerializer,
     ChangePasswordSerializer,
     DepartmentSerializer,
+    GoogleAuthCallbackRequestSerializer,
+    GoogleAuthStartRequestSerializer,
+    GoogleAuthStartResponseSerializer,
+    GoogleLoginResponseSerializer,
+    GoogleVerify2FARequestSerializer,
     HealthSerializer,
     LoginRequestSerializer,
     LoginResponseSerializer,
@@ -312,6 +329,460 @@ class LoginView(APIView):
                 "user": MeSerializer(user, context={"request": request}).data,
             }
         )
+
+
+def _finalizar_login_google(
+    request,
+    *,
+    user: User,
+    google_sub: str,
+    google_email: str,
+    should_link: bool,
+    con_2fa: bool,
+) -> Response:
+    now = timezone.now()
+    update_fields = ["intentos_fallidos_login", "bloqueado_hasta", "last_login"]
+    user.intentos_fallidos_login = 0
+    user.bloqueado_hasta = None
+    user.last_login = now
+
+    if should_link:
+        if User.objects.filter(google_sub=google_sub).exclude(pk=user.pk).exists():
+            return Response(
+                {
+                    "detail": "Esta cuenta de Google ya está vinculada a otro usuario.",
+                    "errors": {},
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        user.google_sub = google_sub
+        user.google_email = google_email
+        user.google_vinculado_en = now
+        update_fields.extend(["google_sub", "google_email", "google_vinculado_en"])
+    elif user.google_email != google_email:
+        user.google_email = google_email
+        update_fields.append("google_email")
+
+    user.save(update_fields=update_fields)
+    refresh = emitir_refresh_token(user)
+    registrar_evento_seguridad(
+        request,
+        evento="LOGIN_GOOGLE_OK",
+        usuario=user,
+        detalle={
+            "con_2fa": con_2fa,
+            "vinculado_automaticamente": should_link,
+            "google_email": google_email,
+        },
+    )
+    return Response(
+        {
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "requires_2fa": False,
+            "user": MeSerializer(user, context={"request": request}).data,
+        }
+    )
+
+
+class AuthProvidersView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(responses=AuthProvidersSerializer, tags=["Autenticación"])
+    def get(self, request):
+        return Response({"google_enabled": is_google_oauth_enabled()})
+
+
+class GoogleAuthStartView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [LoginRateThrottle]
+
+    @extend_schema(
+        request=GoogleAuthStartRequestSerializer,
+        responses=GoogleAuthStartResponseSerializer,
+        tags=["Autenticación"],
+    )
+    def post(self, request):
+        serializer = GoogleAuthStartRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            url, _ = create_oauth_authorization(
+                purpose="login",
+                redirect_uri=serializer.validated_data.get("redirect_uri"),
+            )
+        except GoogleAuthError as exc:
+            return Response({"detail": exc.message, "errors": {}}, status=exc.status_code)
+        return Response({"authorization_url": url})
+
+
+class GoogleAuthCallbackView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [LoginRateThrottle]
+
+    @extend_schema(
+        request=GoogleAuthCallbackRequestSerializer,
+        responses=GoogleLoginResponseSerializer,
+        tags=["Autenticación"],
+    )
+    def post(self, request):
+        serializer = GoogleAuthCallbackRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            state_data = consume_oauth_state(
+                serializer.validated_data["state"],
+                expected_purpose="login",
+            )
+            identity = exchange_code_for_identity(
+                code=serializer.validated_data["code"],
+                redirect_uri=state_data["redirect_uri"],
+                code_verifier=state_data["code_verifier"],
+                expected_nonce=state_data["nonce"],
+            )
+        except GoogleAuthError as exc:
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_FAIL",
+                exito=False,
+                detalle={"motivo": exc.reason},
+            )
+            return Response({"detail": exc.message, "errors": {}}, status=exc.status_code)
+
+        user = (
+            User.objects.select_related("organizacion", "rol")
+            .filter(google_sub=identity.sub)
+            .first()
+        )
+        matched_by_email = False
+        if not user:
+            user = (
+                User.objects.select_related("organizacion", "rol")
+                .filter(email__iexact=identity.email)
+                .first()
+            )
+            matched_by_email = user is not None
+
+        if not user or not user.is_active:
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_FAIL",
+                usuario=user if user else None,
+                email_referencia=identity.email,
+                exito=False,
+                detalle={"motivo": "usuario_inactivo" if user else "usuario_no_registrado"},
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Tu cuenta de Google no tiene acceso habilitado en Cible. "
+                        "Solicita acceso a un administrador."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        if matched_by_email and user.google_sub and user.google_sub != identity.sub:
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_FAIL",
+                usuario=user,
+                email_referencia=identity.email,
+                exito=False,
+                detalle={"motivo": "google_sub_distinto"},
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Este usuario ya tiene vinculada otra cuenta de Google. "
+                        "Inicia sesión con esa cuenta o contacta a un administrador."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        now = timezone.now()
+        if user.bloqueado_hasta and user.bloqueado_hasta > now:
+            mins = max(1, int((user.bloqueado_hasta - now).total_seconds() // 60) + 1)
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_LOCKED",
+                usuario=user,
+                exito=False,
+                detalle={"minutos_restantes": mins},
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Cuenta bloqueada temporalmente por intentos fallidos. "
+                        f"Intenta nuevamente en {mins} minutos."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_423_LOCKED,
+            )
+
+        if user.organizacion_id and not user.organizacion.activo:
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_ORG_SUSPENDED",
+                usuario=user,
+                organizacion=user.organizacion,
+                exito=False,
+                detalle={"motivo": "organizacion_suspendida"},
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Tu organización se encuentra suspendida. "
+                        "Contacta al administrador de la plataforma."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        should_link = not bool(user.google_sub)
+        totp_device = TOTPDevice.objects.filter(user=user, confirmed=True).first()
+        if totp_device:
+            challenge_token = create_2fa_challenge(
+                user_id=user.id,
+                google_sub=identity.sub,
+                google_email=identity.email,
+                should_link=should_link,
+            )
+            return Response(
+                {"requires_2fa": True, "challenge_token": challenge_token},
+                status=status.HTTP_200_OK,
+            )
+
+        return _finalizar_login_google(
+            request,
+            user=user,
+            google_sub=identity.sub,
+            google_email=identity.email,
+            should_link=should_link,
+            con_2fa=False,
+        )
+
+
+class GoogleAuthVerify2FAView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [LoginRateThrottle]
+
+    @extend_schema(
+        request=GoogleVerify2FARequestSerializer,
+        responses=LoginResponseSerializer,
+        tags=["Autenticación"],
+    )
+    def post(self, request):
+        serializer = GoogleVerify2FARequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        challenge_token = serializer.validated_data["challenge_token"]
+        totp_code = serializer.validated_data["totp_code"].strip()
+
+        challenge = get_2fa_challenge(challenge_token)
+        if not challenge:
+            return Response(
+                {
+                    "detail": "La verificación 2FA expiró o no es válida. Inicia sesión con Google nuevamente.",
+                    "errors": {},
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        user = (
+            User.objects.select_related("organizacion", "rol")
+            .filter(id=challenge.get("user_id"), is_active=True)
+            .first()
+        )
+        if not user:
+            delete_2fa_challenge(challenge_token)
+            return Response(
+                {"detail": "Tu cuenta no está activa.", "errors": {}},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        now = timezone.now()
+        if user.bloqueado_hasta and user.bloqueado_hasta > now:
+            mins = max(1, int((user.bloqueado_hasta - now).total_seconds() // 60) + 1)
+            delete_2fa_challenge(challenge_token)
+            return Response(
+                {
+                    "detail": (
+                        "Cuenta bloqueada temporalmente por intentos fallidos. "
+                        f"Intenta nuevamente en {mins} minutos."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_423_LOCKED,
+            )
+
+        if user.organizacion_id and not user.organizacion.activo:
+            delete_2fa_challenge(challenge_token)
+            return Response(
+                {
+                    "detail": (
+                        "Tu organización se encuentra suspendida. "
+                        "Contacta al administrador de la plataforma."
+                    ),
+                    "errors": {},
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        totp_device = TOTPDevice.objects.filter(user=user, confirmed=True).first()
+        if not totp_device or not totp_device.verify_token(totp_code):
+            exhausted = record_2fa_challenge_failure(challenge_token, challenge)
+            registrar_evento_seguridad(
+                request,
+                evento="LOGIN_GOOGLE_2FA_FAIL",
+                usuario=user,
+                exito=False,
+                detalle={"reto_agotado": exhausted},
+            )
+            msg = (
+                "Demasiados intentos de código 2FA. Inicia sesión con Google nuevamente."
+                if exhausted
+                else "Código de verificación 2FA inválido."
+            )
+            return Response({"detail": msg, "errors": {}}, status=status.HTTP_401_UNAUTHORIZED)
+
+        delete_2fa_challenge(challenge_token)
+        return _finalizar_login_google(
+            request,
+            user=user,
+            google_sub=str(challenge["google_sub"]),
+            google_email=str(challenge["google_email"]),
+            should_link=bool(challenge.get("should_link")),
+            con_2fa=True,
+        )
+
+
+class GoogleLinkStartView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=GoogleAuthStartRequestSerializer,
+        responses=GoogleAuthStartResponseSerializer,
+        tags=["Autenticación"],
+    )
+    def post(self, request):
+        serializer = GoogleAuthStartRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            url, _ = create_oauth_authorization(
+                purpose="link",
+                redirect_uri=serializer.validated_data.get("redirect_uri"),
+                user_id=request.user.id,
+            )
+        except GoogleAuthError as exc:
+            return Response({"detail": exc.message, "errors": {}}, status=exc.status_code)
+        return Response({"authorization_url": url})
+
+
+class GoogleLinkConfirmView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(
+        request=GoogleAuthCallbackRequestSerializer,
+        responses=MeSerializer,
+        tags=["Autenticación"],
+    )
+    def post(self, request):
+        serializer = GoogleAuthCallbackRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            state_data = consume_oauth_state(
+                serializer.validated_data["state"],
+                expected_purpose="link",
+            )
+            if state_data.get("user_id") != request.user.id:
+                raise GoogleAuthError(
+                    "La solicitud de vinculación no corresponde a tu sesión actual.",
+                    status_code=403,
+                    reason="link_user_mismatch",
+                )
+            identity = exchange_code_for_identity(
+                code=serializer.validated_data["code"],
+                redirect_uri=state_data["redirect_uri"],
+                code_verifier=state_data["code_verifier"],
+                expected_nonce=state_data["nonce"],
+            )
+        except GoogleAuthError as exc:
+            registrar_evento_seguridad(
+                request,
+                evento="GOOGLE_LINK_FAIL",
+                usuario=request.user,
+                exito=False,
+                detalle={"motivo": exc.reason},
+            )
+            return Response({"detail": exc.message, "errors": {}}, status=exc.status_code)
+
+        if User.objects.filter(google_sub=identity.sub).exclude(pk=request.user.pk).exists():
+            registrar_evento_seguridad(
+                request,
+                evento="GOOGLE_LINK_FAIL",
+                usuario=request.user,
+                exito=False,
+                detalle={"motivo": "google_sub_en_uso", "google_email": identity.email},
+            )
+            return Response(
+                {
+                    "detail": "Esta cuenta de Google ya está vinculada a otro usuario de Cible.",
+                    "errors": {},
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        request.user.google_sub = identity.sub
+        request.user.google_email = identity.email
+        request.user.google_vinculado_en = timezone.now()
+        request.user.save(update_fields=["google_sub", "google_email", "google_vinculado_en"])
+        registrar_evento_seguridad(
+            request,
+            evento="GOOGLE_LINKED",
+            usuario=request.user,
+            detalle={"google_email": identity.email},
+        )
+        return Response(MeSerializer(request.user, context={"request": request}).data)
+
+
+class GoogleUnlinkView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @extend_schema(request=None, responses=MeSerializer, tags=["Autenticación"])
+    def post(self, request):
+        user = request.user
+        if not user.google_sub:
+            return Response(
+                {"detail": "Tu cuenta no tiene una cuenta de Google vinculada.", "errors": {}},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if not user.has_usable_password():
+            return Response(
+                {
+                    "detail": "Debes tener una contraseña activa antes de desvincular tu cuenta de Google.",
+                    "errors": {},
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        prev_email = user.google_email
+        user.google_sub = None
+        user.google_email = ""
+        user.google_vinculado_en = None
+        user.save(update_fields=["google_sub", "google_email", "google_vinculado_en"])
+        registrar_evento_seguridad(
+            request,
+            evento="GOOGLE_UNLINKED",
+            usuario=user,
+            detalle={"google_email": prev_email},
+        )
+        return Response(MeSerializer(user, context={"request": request}).data)
 
 
 class RefreshTokenView(APIView):

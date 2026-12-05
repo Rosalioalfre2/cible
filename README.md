@@ -24,7 +24,7 @@ También hay tema claro: [ver la bandeja en tema claro](docs/capturas/bandeja-cl
 | **IA configurable** | Proveedores Anthropic, OpenAI, Google Gemini y APIs compatibles, rutas por función con respaldo, topes de gasto, base de conocimiento (RAG con pgvector) y reportes semanales |
 | **Redes sociales** | Moderación de comentarios de Facebook e Instagram y calendario de publicaciones |
 | **Reportes** | SLA, tiempos de respuesta y satisfacción (CSAT) |
-| **Seguridad y operación** | Roles y permisos, 2FA, auditoría, credenciales cifradas, webhooks verificados, respaldo y restauración de PostgreSQL |
+| **Seguridad y operación** | Roles y permisos, inicio de sesión con Google (OAuth 2.0 / OIDC), 2FA (TOTP), auditoría, credenciales cifradas, webhooks verificados, respaldo y restauración de PostgreSQL |
 
 ## Capturas
 
@@ -93,6 +93,20 @@ docker compose -f docker-compose.yml up -d
 - Pon el sistema detrás de HTTPS (un proxy inverso como Caddy o Nginx).
 - Programa respaldos y prueba la restauración: ver [infra/backup/README.md](infra/backup/README.md).
 - En producción no se cargan los datos de demostración.
+
+## Autenticación con Google (opcional)
+
+Cible admite inicio de sesión con Google (OAuth 2.0 / OIDC con PKCE `S256`, `state` de un solo uso y verificación RS256 de `id_token` y `nonce`), configurado a nivel de despliegue:
+
+1. En **Google Cloud Console → APIs y servicios → Credenciales**, crea un ID de cliente OAuth 2.0 (Aplicación web).
+2. Registra en **URI de redireccionamiento autorizados** la ruta `/login/google/callback` de cada dominio de frontend (por ejemplo, `http://localhost:3000/login/google/callback` en desarrollo o `https://crm.tu-org.org/login/google/callback` en producción). Cada origen debe estar en `DJANGO_CORS_ALLOWED_ORIGINS`.
+3. Define `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` en `.env` (opcionalmente `GOOGLE_REDIRECT_URI` para forzar una URI fija) y reinicia el backend.
+
+Comportamiento de seguridad:
+- El botón **Continuar con Google** solo aparece en `/login` cuando `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` están configurados (`GET /api/core/auth/providers/`).
+- Solo pueden entrar **usuarios ya registrados y activos** en Cible (emparejados por cuenta Google vinculada o correo verificado de Google); no hay auto-registro abierto.
+- Si el usuario tiene **2FA (TOTP)** activo en Cible, tras validar Google se solicita igualmente el código de 6 dígitos antes de emitir tokens.
+- Desde **Mi Seguridad** (`/seguridad`) cada usuario puede vincular o desvincular su cuenta de Google (siempre que mantenga una contraseña activa). Todos los eventos se registran en la bitácora de auditoría.
 
 ## Chat web embebible (WebChat)
 

@@ -3306,6 +3306,148 @@ paths:
       responses:
         '200':
           description: No response body
+  /api/core/auth/google/callback/:
+    post:
+      operationId: core_auth_google_callback_create
+      tags:
+      - Autenticación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleLoginResponse'
+          description: ''
+  /api/core/auth/google/link/confirm/:
+    post:
+      operationId: core_auth_google_link_confirm_create
+      tags:
+      - Autenticación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthCallbackRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/core/auth/google/link/start/:
+    post:
+      operationId: core_auth_google_link_start_create
+      tags:
+      - Autenticación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleAuthStartResponse'
+          description: ''
+  /api/core/auth/google/start/:
+    post:
+      operationId: core_auth_google_start_create
+      tags:
+      - Autenticación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleAuthStartRequestRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoogleAuthStartResponse'
+          description: ''
+  /api/core/auth/google/unlink/:
+    post:
+      operationId: core_auth_google_unlink_create
+      tags:
+      - Autenticación
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+  /api/core/auth/google/verify-2fa/:
+    post:
+      operationId: core_auth_google_verify_2fa_create
+      tags:
+      - Autenticación
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleVerify2FARequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GoogleVerify2FARequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GoogleVerify2FARequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
   /api/core/auth/login/:
     post:
       operationId: core_auth_login_create
@@ -3400,6 +3542,20 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/core/auth/providers/:
+    get:
+      operationId: core_auth_providers_retrieve
+      tags:
+      - Autenticación
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthProviders'
           description: ''
   /api/core/auth/refresh/:
     post:
@@ -9553,6 +9709,13 @@ components:
         automatico:
           type: boolean
           default: false
+    AuthProviders:
+      type: object
+      properties:
+        google_enabled:
+          type: boolean
+      required:
+      - google_enabled
     BackupItem:
       type: object
       properties:
@@ -12505,6 +12668,62 @@ components:
           format: date
       required:
       - canal
+    GoogleAuthCallbackRequestRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        state:
+          type: string
+          minLength: 1
+      required:
+      - code
+      - state
+    GoogleAuthStartRequestRequest:
+      type: object
+      properties:
+        redirect_uri:
+          oneOf:
+          - type: string
+            format: uri
+          - type: string
+            maxLength: 0
+    GoogleAuthStartResponse:
+      type: object
+      properties:
+        authorization_url:
+          type: string
+          format: uri
+      required:
+      - authorization_url
+    GoogleLoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        requires_2fa:
+          type: boolean
+          default: false
+        user:
+          $ref: '#/components/schemas/Me'
+        challenge_token:
+          type: string
+    GoogleVerify2FARequestRequest:
+      type: object
+      properties:
+        challenge_token:
+          type: string
+          minLength: 1
+        totp_code:
+          type: string
+          minLength: 6
+          maxLength: 10
+      required:
+      - challenge_token
+      - totp_code
     HabeasDataConsentEstadoEnum:
       enum:
       - pendiente
@@ -13094,6 +13313,19 @@ components:
         tiene_2fa_activo:
           type: boolean
           readOnly: true
+        google_vinculado:
+          type: boolean
+          readOnly: true
+        google_email:
+          type: string
+          format: email
+          readOnly: true
+          title: Correo de Google
+        google_vinculado_en:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         avatar_url:
           type: string
           format: uri
@@ -13138,6 +13370,9 @@ components:
       - debe_cambiar_password
       - departamentos_detalle
       - email
+      - google_email
+      - google_vinculado
+      - google_vinculado_en
       - id
       - is_superuser
       - last_login
@@ -16942,6 +17177,19 @@ components:
         tiene_2fa_activo:
           type: boolean
           readOnly: true
+        google_vinculado:
+          type: boolean
+          readOnly: true
+        google_email:
+          type: string
+          format: email
+          readOnly: true
+          title: Correo de Google
+        google_vinculado_en:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
         avatar_url:
           type: string
           format: uri
@@ -16973,6 +17221,9 @@ components:
       - creado_en
       - departamentos_detalle
       - email
+      - google_email
+      - google_vinculado
+      - google_vinculado_en
       - id
       - is_superuser
       - last_login
