@@ -92,6 +92,27 @@ docker compose -f docker-compose.yml up -d
 - Programa respaldos y prueba la restauración: ver [infra/backup/README.md](infra/backup/README.md).
 - En producción no se cargan los datos de demostración.
 
+## Chat web embebible (WebChat)
+
+Un canal de tipo `webchat` expone dos endpoints públicos (sin autenticación, límite de 60 peticiones/min):
+
+- `POST /api/channels/webhooks/webchat/<token>/mensaje/` con `session_id`, `nombre` y `contenido` (máx. 4000 caracteres).
+- `GET /api/channels/webhooks/webchat/<token>/mensajes/?session_id=...` devuelve los últimos 100 mensajes de la sesión.
+
+`session_id` identifica al visitante y se guarda como `contacto_external_id` de la conversación. Las respuestas de agentes o del bot se leen con el `GET`: no hay envío a servicios externos.
+
+**Instalar:** en Canales, el botón **Instalar en mi sitio** de la tarjeta del canal abre una guía paso a paso: abrir un chat de prueba (`/webchat-test.html` con el token ya cargado), copiar el código y pegarlo antes de `</body>` del sitio (en WordPress: plugin "WPCode" o "Insert Headers and Footers", o `footer.php`). El código es:
+
+```html
+<script src="https://TU_FRONTEND/webchat-widget.js" data-api="https://TU_API" data-token="TOKEN" data-title="Chat" data-color="#1976d2" async></script>
+```
+
+Requisitos para un sitio real:
+
+1. El dominio del sitio debe estar en `DJANGO_CORS_ALLOWED_ORIGINS`.
+2. Frontend y API deben ser públicos y, si el sitio usa HTTPS, también ellos.
+3. `webchat-widget.js` se sirve desde `frontend/public`; el frontend debe estar desplegado o el archivo alojado en otro hosting estático.
+
 ## Modo seguro de envíos
 
 La variable `OUTBOUND_MODE` controla si Cible envía mensajes reales:
