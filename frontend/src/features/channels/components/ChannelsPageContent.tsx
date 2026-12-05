@@ -87,6 +87,7 @@ import { ChannelFormDialog } from "./ChannelFormDialog";
 import { ChannelIcon } from "./ChannelIcon";
 import { ChannelQrDialog } from "./ChannelQrDialog";
 import { ChannelWebhookDialog } from "./ChannelWebhookDialog";
+import { ChannelWebchatInstallDialog } from "./ChannelWebchatInstallDialog";
 
 export function ChannelsPageContent() {
   const queryClient = useQueryClient();
@@ -114,6 +115,7 @@ export function ChannelsPageContent() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingChannel, setEditingChannel] = useState<Channel | null>(null);
   const [webhookChannel, setWebhookChannel] = useState<Channel | null>(null);
+  const [webchatChannel, setWebchatChannel] = useState<Channel | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Channel | null>(null);
 
   const [qrChannel, setQrChannel] = useState<Channel | null>(null);
@@ -559,6 +561,11 @@ export function ChannelsPageContent() {
                                 <Copy size={14} />
                               </IconButton>
                             </Tooltip>
+                            {ch.tipo === "webchat" && (
+                              <Button size="small" onClick={() => setWebchatChannel(ch)}>
+                                Instalar en mi sitio
+                              </Button>
+                            )}
                           </Box>
                         </CardContent>
 
@@ -902,6 +909,7 @@ export function ChannelsPageContent() {
         onSaved={invalidateChannels}
       />
 
+      <ChannelWebchatInstallDialog channel={webchatChannel} onClose={() => setWebchatChannel(null)} />
       <ChannelWebhookDialog
         open={Boolean(webhookChannel)}
         channel={webhookChannel}
