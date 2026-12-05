@@ -60,3 +60,69 @@ Cada dominio registrado debe estar en `DJANGO_ALLOWED_HOSTS` (lista separada por
 - El login exige el código TOTP si el usuario tiene un dispositivo confirmado (prueba `test_login_de_admin_de_plataforma_exige_segundo_factor`).
 - Sin dispositivo, el administrador puede iniciar sesión solo para llegar a `/seguridad` y activar el 2FA; no puede operar `/api/plataforma/` hasta confirmarlo y no puede desactivarlo.
 - Riesgo residual: quien conozca la contraseña de un administrador de plataforma que aún no activó el 2FA podría registrar su propio dispositivo. Activa el 2FA en el primer inicio de sesión (`seed_admin --plataforma`) y no dejes cuentas de plataforma sin 2FA.
+
+## 4. Usuarios y roles
+
+Hay dos niveles de usuario. El correo es único en toda la plataforma (D4).
+
+| Nivel | Cómo es | Alcance |
+|---|---|---|
+| Administrador de plataforma | `is_superuser=True`, sin organización | Crea, suspende y supervisa organizaciones desde `/plataforma`; puede «entrar como» soporte. Exige 2FA. No ve los datos de una organización salvo que entre como soporte. |
+| Usuario de organización | `organizacion` obligatoria y un `rol` | Solo ve y modifica los datos de su organización. |
+
+Cada organización nueva recibe cuatro roles (`ROLES_BASE` en `apps/core/permissions_catalog.py`) y tres áreas (Comunicaciones, Atención Comunitaria, Programas y Voluntariado). Los roles se pueden editar por organización sin afectar a las demás.
+
+| Rol | Para qué sirve | Permisos principales |
+|---|---|---|
+| Administrador | Responsable de la organización | Todos los módulos: marca, usuarios, canales, IA, seguridad, Habeas Data. No incluye `plataforma:*` ni `core:respaldo:ver`. |
+| Coordinador de Comunicación | Supervisa la atención y las redes | Bandeja completa (`ver_todas`, asignar), canales, campañas, flujos, redes sociales, tableros, áreas. |
+| Asesor de Atención | Atención diaria | Responder conversaciones, contactos y casos. Sin canales, campañas ni reportes. |
+| Dirección Ejecutiva | Consulta | Solo lectura de bandeja, casos, campañas, tableros y proveedores de IA. |
+
+Reglas:
+- Un usuario pertenece a **una** organización. Si una persona trabaja en dos, necesita dos correos distintos.
+- El primer administrador se crea con contraseña temporal y `debe_cambiar_password=True`.
+- Un usuario con área asignada ve en la bandeja las conversaciones de su área; con `inbox:conversacion:ver_todas` ve todas las de su organización.
+- Suspender la organización bloquea a todos sus usuarios.
+
+## 5. Ejemplo: dos organizaciones
+
+Dos organizaciones ficticias para probar el aislamiento: **Fundación Sol** y **Asociación Luna**. Cada una tiene su dominio, su marca y sus datos.
+
+| | Fundación Sol | Asociación Luna |
+|---|---|---|
+| Slug | `sol` | `luna` |
+| Dominio | `crm.sol.org` | `crm.luna.org` |
+| Administrador | `admin@sol.org` (Ana Sol) | `admin@luna.org` (Luis Luna) |
+| Usuarios demo | `demo.*@sol.example.org` | `demo.*@luna.example.org` |
+
+Alta en desarrollo (con `APP_ENV` distinto de `production`):
+
+```bash
+cd backend
+uv run python manage.py seed_admin --plataforma --email plataforma@cible.org
+
+uv run python manage.py crear_organizacion --nombre "Fundación Sol" --slug sol \
+  --dominio crm.sol.org --admin-email admin@sol.org --admin-nombre "Ana Sol"
+uv run python manage.py crear_organizacion --nombre "Asociación Luna" --slug luna \
+  --dominio crm.luna.org --admin-email admin@luna.org --admin-nombre "Luis Luna"
+
+uv run python manage.py seed_demo --organizacion sol
+uv run python manage.py seed_demo --organizacion luna
+```
+
+Cada `crear_organizacion` imprime la contraseña temporal del administrador **una sola vez**. Los usuarios demo comparten la contraseña `DemoCRM2026!` y existen solo en desarrollo.
+
+Para probarlo en local sin DNS, añade a `/etc/hosts`:
+
+```
+127.0.0.1 crm.sol.org crm.luna.org
+```
+
+y agrega ambos dominios a `DJANGO_ALLOWED_HOSTS` y sus orígenes a `DJANGO_CORS_ALLOWED_ORIGINS` (ver sección 2).
+
+Comprobaciones de aislamiento:
+1. `http://crm.sol.org:3000` y `http://crm.luna.org:3000` muestran el login con la marca de cada organización.
+2. `admin@sol.org` no puede iniciar sesión en `crm.luna.org`.
+3. Una conversación creada en Sol no aparece en Luna.
+4. Suspender Luna desde `/plataforma` no afecta a Sol.

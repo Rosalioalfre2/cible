@@ -69,6 +69,8 @@ Luego abre <http://localhost:3000> con el correo `admin@example.org` (se cambia 
 
 En desarrollo (sin `COMPOSE_FILE` en `.env`) el backend también carga datos de demostración ficticios: contactos, conversaciones, casos, campañas y un flujo de ejemplo. Los usuarios demo son `demo.*@example.org`. Los datos de demostración nunca se cargan en producción.
 
+Para varias organizaciones en una misma instalación (usuarios, roles y un ejemplo con dos organizaciones) ver [`docs/MULTI_ORGANIZACION_OPERACION.md`](docs/MULTI_ORGANIZACION_OPERACION.md).
+
 | Servicio | URL |
 |---|---|
 | Frontend | <http://localhost:3000> |
