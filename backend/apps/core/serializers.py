@@ -16,11 +16,25 @@ from apps.core.permissions import is_platform_only_permission
 from apps.core.validators import validate_safe_image
 
 
+class HealthWorkerSerializer(serializers.Serializer):
+    estado = serializers.CharField()
+    ultimo_latido = serializers.DateTimeField(allow_null=True, required=False)
+    trabajos_atascados = serializers.IntegerField(required=False)
+
+
+class HealthIASerializer(serializers.Serializer):
+    estado = serializers.CharField()
+    activos = serializers.IntegerField(required=False)
+    modo_mock = serializers.IntegerField(required=False)
+
+
 class HealthSerializer(serializers.Serializer):
     status = serializers.CharField()
     app_env = serializers.CharField()
     outbound_mode = serializers.CharField()
     database = serializers.CharField()
+    worker = HealthWorkerSerializer()
+    ia = HealthIASerializer()
 
 
 class PublicBrandingSerializer(serializers.ModelSerializer):

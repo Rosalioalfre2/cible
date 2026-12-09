@@ -71,6 +71,7 @@ PERMISOS_CATALOGO: list[tuple[str, str]] = [
     ("core:respaldo:ver", "Ver estado de respaldos de base de datos y archivos multimedia"),
     ("contactos:habeas_data:ver", "Ver bandeja de solicitudes de Habeas Data (exportación, eliminación, anonimización)"),
     ("contactos:habeas_data:gestionar", "Crear, aprobar, rechazar y ejecutar solicitudes de Habeas Data"),
+    ("core:organizacion:exportar", "Exportar los datos de la organización (contactos, conversaciones y mensajes) a ZIP de CSV"),
     # Administración de plataforma (solo es_admin_plataforma)
     ("plataforma:organizacion:ver", "Ver organizaciones de la plataforma, sus dominios y métricas"),
     ("plataforma:organizacion:gestionar", "Crear, editar, suspender organizaciones, gestionar dominios y entrar como soporte"),

@@ -3,7 +3,7 @@ import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
@@ -506,8 +506,34 @@ def render_quick_reply(
 # ---------------------------------------------------------------------------
 
 
-@transaction.atomic
 def ingest_inbound_message(
+    channel: Channel,
+    event: NormalizedInboundEvent,
+) -> Message | None:
+    """Ingesta idempotente: si dos reintentos del proveedor compiten, la restricción única
+    `uniq_msg_entrante_canal_extid` revierte al perdedor y se devuelve el mensaje ya guardado."""
+    try:
+        with transaction.atomic():
+            return _ingest_inbound_message(channel, event)
+    except IntegrityError:
+        existing = _mensaje_entrante_existente(channel, event)
+        if existing is None:
+            raise
+        return existing
+
+
+def _mensaje_entrante_existente(channel: Channel, event: NormalizedInboundEvent) -> Message | None:
+    if not event.external_message_id:
+        return None
+    return Message.objects.filter(
+        organizacion=channel.organizacion,
+        canal=channel,
+        direccion=Message.Direccion.ENTRANTE,
+        external_message_id=event.external_message_id,
+    ).first()
+
+
+def _ingest_inbound_message(
     channel: Channel,
     event: NormalizedInboundEvent,
 ) -> Message | None:
