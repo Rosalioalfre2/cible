@@ -8,20 +8,33 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.campaigns import services
-from apps.campaigns.models import Campaign, CsatResponse, CsatSettings, Sequence, Template
+from apps.campaigns.models import (
+    Campaign,
+    CsatResponse,
+    CsatSettings,
+    Sequence,
+    Template,
+    TipoEncuesta,
+    ZonaHorariaRegla,
+)
 from apps.campaigns.serializers import (
+    AudienciaEntradaSerializer,
+    AudienciaSerializer,
     CampaignSerializer,
     CampaignSettingsSerializer,
     CsatSerializer,
     CsatSettingsSerializer,
+    MetricasCampanaSerializer,
     ReporteCsatSerializer,
     ReporteSLASerializer,
     ReporteTiemposSerializer,
     SequenceSerializer,
     TemplateSerializer,
+    TendenciaEncuestasSerializer,
+    ZonaHorariaReglaSerializer,
 )
 from apps.channels.models import Channel
-from apps.contacts.models import Contact
+from apps.contacts.models import Contact, ContactTag
 from apps.core.permissions import HasPermissionCode
 from apps.core.viewsets import (
     OrgScopedAPIView,
@@ -64,7 +77,25 @@ class CampaignViewSet(_OrgViewSet):
     permission_code_map = {
         **_OrgViewSet.permission_code_map,
         "lanzar": GESTIONAR, "pausar": GESTIONAR, "cancelar": GESTIONAR, "programar": GESTIONAR,
+        "audiencia": VER, "metricas": VER,
     }
+
+    @extend_schema(request=AudienciaEntradaSerializer, responses=AudienciaSerializer)
+    @action(detail=False, methods=["post"])
+    def audiencia(self, request):
+        """Conteo previo de la audiencia según etiquetas incluidas/excluidas."""
+        e = AudienciaEntradaSerializer(data=request.data)
+        e.is_valid(raise_exception=True)
+        org = self.get_organizacion()
+        etiquetas = ContactTag.objects.filter(organizacion=org)
+        incluir = list(etiquetas.filter(id__in=e.validated_data["etiquetas"]).values_list("id", flat=True))
+        excluir = list(etiquetas.filter(id__in=e.validated_data["etiquetas_excluir"]).values_list("id", flat=True))
+        return Response(services.conteo_audiencia(org, incluir, excluir))
+
+    @extend_schema(responses=MetricasCampanaSerializer)
+    @action(detail=True, methods=["get"])
+    def metricas(self, request, pk=None):
+        return Response(services.metricas_campana(self.get_object()))
 
     def _cambiar(self, campana, desde, a):
         if campana.estado not in desde:
@@ -101,6 +132,13 @@ class CampaignViewSet(_OrgViewSet):
             (Campaign.Estado.BORRADOR, Campaign.Estado.PROGRAMADA, Campaign.Estado.EN_CURSO, Campaign.Estado.PAUSADA),
             Campaign.Estado.CANCELADA,
         )
+
+
+class ZonaHorariaReglaViewSet(_OrgViewSet):
+    """Reglas país → zona horaria para el envío a hora local del contacto."""
+
+    model = ZonaHorariaRegla
+    serializer_class = ZonaHorariaReglaSerializer
 
 
 class SequenceViewSet(_OrgViewSet):
@@ -200,3 +238,27 @@ class ReporteTiemposView(ReporteView):
 @extend_schema(responses=ReporteCsatSerializer)
 class ReporteCsatView(ReporteView):
     funcion = staticmethod(services.reporte_csat)
+
+
+class TendenciaEncuestasView(ReporteView):
+    """Tendencia CSAT/NPS por periodo y por asesor."""
+
+    @extend_schema(
+        parameters=[
+            *_PARAMS_FECHA,
+            OpenApiParameter("tipo", str, enum=[t.value for t in TipoEncuesta]),
+            OpenApiParameter("agrupar", str, enum=["semana", "mes"]),
+        ],
+        responses=TendenciaEncuestasSerializer,
+    )
+    def get(self, request):
+        tipo = request.query_params.get("tipo", TipoEncuesta.CSAT)
+        agrupar = request.query_params.get("agrupar", "semana")
+        if tipo not in TipoEncuesta.values or agrupar not in ("semana", "mes"):
+            return Response({"detail": "Parámetros tipo/agrupar no válidos."}, status=400)
+        try:
+            desde = date.fromisoformat(request.query_params["desde"]) if "desde" in request.query_params else None
+            hasta = date.fromisoformat(request.query_params["hasta"]) if "hasta" in request.query_params else None
+        except ValueError:
+            return Response({"detail": "Fechas en formato ISO (YYYY-MM-DD)."}, status=400)
+        return Response(services.tendencia_encuestas(self.get_organizacion(), tipo, desde, hasta, agrupar))

@@ -4,8 +4,10 @@ import type { components } from "@/types/crm.api";
 import { notifyError, notifySuccess } from "@/utils/notify";
 
 export type Plantilla = components["schemas"]["Template"];
-export type Campana = components["schemas"]["Campaign"];
-export type CampanaInput = components["schemas"]["CampaignRequest"];
+// Campos nuevos (A/B, exclusión, hora local); se quitan al regenerar tipos:crm.
+interface CampanaExtra { etiquetas_excluir?: number[]; plantilla_b?: number | null; porcentaje_b?: number; hora_envio_local?: string | null }
+export type Campana = components["schemas"]["Campaign"] & CampanaExtra;
+export type CampanaInput = components["schemas"]["CampaignRequest"] & CampanaExtra;
 export type Secuencia = components["schemas"]["Sequence"];
 export type SecuenciaInput = components["schemas"]["SequenceRequest"];
 export type Canal = components["schemas"]["Channel"];
@@ -120,3 +122,43 @@ export function useImportarDatos() {
     onError: (e) => notifyError(e),
   });
 }
+
+export interface Audiencia { total: number; enviables: number; omitidos: number }
+export interface MetricasGrupo { enviados: number; entregados: number; leidos: number; fallidos: number; respondidos: number }
+export interface MetricasCampana { total: MetricasGrupo; por_variante: Record<string, MetricasGrupo> }
+export interface ZonaRegla { id: number; pais: string; zona_horaria: string }
+export type TipoEncuesta = "csat" | "nps";
+export interface PuntoEncuesta { respuestas: number; valor: number | null }
+export interface TendenciaEncuestas {
+  tipo: TipoEncuesta; agrupar: string; general: PuntoEncuesta;
+  por_periodo: (PuntoEncuesta & { periodo: string })[];
+  por_asesor: (PuntoEncuesta & { asesor: string | null; serie: (PuntoEncuesta & { periodo: string })[] })[];
+}
+
+export const useAudiencia = (etiquetas: number[], etiquetas_excluir: number[]) =>
+  useQuery({
+    queryKey: [...K, "audiencia", etiquetas, etiquetas_excluir],
+    queryFn: () => unwrap<Audiencia>(apiClient.POST("/api/campanas/campanas/audiencia/" as "/api/campanas/campanas/", { body: { etiquetas, etiquetas_excluir } as never })),
+  });
+
+export const useMetricasCampana = (id: number | null) =>
+  useQuery({
+    queryKey: [...K, "metricas", id],
+    enabled: id != null,
+    queryFn: () => unwrap<MetricasCampana>(apiClient.GET(`/api/campanas/campanas/${id}/metricas/` as "/api/campanas/campanas/{id}/", { params: { path: { id: id! } } })),
+  });
+
+export const useZonas = () =>
+  useQuery({ queryKey: [...K, "zonas"], queryFn: async () => (await unwrap<{ results: ZonaRegla[] }>(apiClient.GET("/api/campanas/zonas-horarias/" as "/api/campanas/campanas/", { params: { query: PS } }))).results });
+
+export const useCrearZona = () =>
+  useAccion((body: Omit<ZonaRegla, "id">) => unwrap<ZonaRegla>(apiClient.POST("/api/campanas/zonas-horarias/" as "/api/campanas/campanas/", { body: body as never })), "Regla guardada.", "zonas");
+
+export const useEliminarZona = () =>
+  useAccion((id: number) => unwrap<unknown>(apiClient.DELETE(`/api/campanas/zonas-horarias/${id}/` as "/api/campanas/secuencias/{id}/", { params: { path: { id } } })), "Regla eliminada.", "zonas");
+
+export const useTendenciaEncuestas = (tipo: TipoEncuesta, agrupar: "semana" | "mes", desde: string, hasta: string) =>
+  useQuery({
+    queryKey: ["reportes", "encuestas-tendencia", tipo, agrupar, desde, hasta],
+    queryFn: () => unwrap<TendenciaEncuestas>(apiClient.GET("/api/campanas/reportes/encuestas-tendencia/" as "/api/campanas/reportes/sla/", { params: { query: { tipo, agrupar, ...(desde && { desde }), ...(hasta && { hasta }) } as never } })),
+  });

@@ -72,3 +72,39 @@ def test_config_api_y_rbac(env):
     a = APIClient()
     a.force_authenticate(env["asesor"])
     assert a.put("/api/campanas/csat/configuracion/", {"activa": False}, format="json").status_code == 403
+
+
+def test_nps_acepta_0_a_10_y_tendencia_por_asesor(env):
+    from apps.campaigns.services import reporte_csat, tendencia_encuestas
+
+    CsatSettings.objects.create(organizacion=env["org"], activa=True, tipo="nps")
+    env["conv"].asignado_a = env["asesor"]
+    env["conv"].save(update_fields=["asignado_a"])
+    _cerrar(env["conv"])
+    assert CsatSurvey.objects.get().tipo == "nps"
+    ingest_inbound_message(env["canal"], _evt("10 genial"))
+    r = CsatResponse.objects.get()
+    assert (r.tipo, r.puntaje) == ("nps", 10)
+    assert reporte_csat(env["org"])["respuestas"] == 0  # NPS no contamina el CSAT
+    t = tendencia_encuestas(env["org"], "nps")
+    assert t["general"] == {"respuestas": 1, "valor": 100.0}
+    assert t["por_asesor"][0]["asesor"] == env["asesor"].nombre_completo
+    assert len(t["por_periodo"]) == 1 and t["por_asesor"][0]["serie"][0]["valor"] == 100.0
+
+
+def test_nps_fuera_de_rango_no_cuenta_y_csat_rechaza_6(env):
+    CsatSettings.objects.create(organizacion=env["org"], activa=True, tipo="csat")
+    _cerrar(env["conv"])
+    ingest_inbound_message(env["canal"], _evt("6"))
+    assert not CsatResponse.objects.exists()
+
+
+def test_tendencia_api_valida_parametros_y_cambio_de_tipo_cambia_texto(env):
+    c = APIClient()
+    c.force_authenticate(env["admin"])
+    assert c.get("/api/campanas/reportes/encuestas-tendencia/?tipo=xx").status_code == 400
+    assert c.get("/api/campanas/reportes/encuestas-tendencia/?tipo=nps&agrupar=mes").status_code == 200
+    assert "0" in c.put("/api/campanas/csat/configuracion/", {"tipo": "nps"}, format="json").json()["texto"]
+    a = APIClient()
+    a.force_authenticate(env["asesor"])
+    assert a.get("/api/campanas/reportes/encuestas-tendencia/").status_code == 403

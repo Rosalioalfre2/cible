@@ -6,12 +6,14 @@ from datetime import timedelta
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from apps.campaigns.models import CsatResponse, CsatSettings, CsatSurvey
+from apps.campaigns.models import CsatResponse, CsatSettings, CsatSurvey, TipoEncuesta
 from apps.inbox.models import Conversation, Message
 from apps.inbox.services import send_conversation_message
 
 CERRADAS = (Conversation.Estado.RESUELTA, Conversation.Estado.CERRADA)
-_PUNTAJE = re.compile(r"^\s*([1-5])(?:\D|$)")
+_PUNTAJE = re.compile(r"^\s*(\d{1,2})(?:\D|$)")
+# Rango válido por tipo de encuesta.
+RANGOS = {TipoEncuesta.CSAT: (1, 5), TipoEncuesta.NPS: (0, 10)}
 
 
 def enviar_encuesta(conv: Conversation) -> CsatSurvey | None:
@@ -22,7 +24,7 @@ def enviar_encuesta(conv: Conversation) -> CsatSurvey | None:
     try:
         with transaction.atomic():
             enc = CsatSurvey.objects.create(
-                organizacion_id=conv.organizacion_id, conversacion=conv,
+                organizacion_id=conv.organizacion_id, conversacion=conv, tipo=cfg.tipo,
                 vence_en=timezone.now() + timedelta(hours=cfg.horas_vigencia),
             )
     except IntegrityError:
@@ -63,6 +65,10 @@ def registrar_respuesta(channel, event) -> Message | None:
     )
     if not enc:
         return None
+    puntaje = int(m.group(1))
+    minimo, maximo = RANGOS[enc.tipo]
+    if not minimo <= puntaje <= maximo:
+        return None
     conv = enc.conversacion
     with transaction.atomic():
         msg = Message.objects.create(
@@ -73,7 +79,7 @@ def registrar_respuesta(channel, event) -> Message | None:
         )
         CsatResponse.objects.get_or_create(
             conversacion=conv,
-            defaults={"organizacion": channel.organizacion, "puntaje": int(m.group(1)),
+            defaults={"organizacion": channel.organizacion, "tipo": enc.tipo, "puntaje": puntaje,
                       "comentario": (event.content or "")[m.end(1):].strip(" .,-:")[:500]},
         )
         enc.estado = CsatSurvey.Estado.RESPONDIDA

@@ -7,6 +7,7 @@ import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAx
 import { notifyError } from "@/utils/notify";
 import { type ReporteCSAT, type ReporteSLA, type ReporteTiempos, useReporte } from "./api";
 import { fmtSeg } from "./estado";
+import { TendenciaEncuestas } from "./TendenciaEncuestas";
 
 function Kpi({ titulo, valor }: { titulo: string; valor: string }) {
   return (
@@ -92,6 +93,7 @@ export function ReportesView() {
             <ResponsiveContainer><BarChart data={datosCsat}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="puntaje" /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey="Respuestas" fill="#ed6c02" /></BarChart></ResponsiveContainer>
           </Panel>
         </Grid>
+        <Grid size={{ xs: 12 }}><TendenciaEncuestas desde={desde} hasta={hasta} /></Grid>
       </Grid>
     </Box>
   );

@@ -94,7 +94,7 @@ def test_optout_posterior_a_preparar_se_omite(env):
 
 
 def test_reintentos_y_fallo_definitivo(env, monkeypatch):
-    monkeypatch.setattr(services, "_enviar", lambda *a: (False, "boom"))
+    monkeypatch.setattr(services, "_enviar", lambda *a: (False, "boom", ""))
     CampaignSettings.objects.create(organizacion=env["org"], max_reintentos=2, reintento_minutos=0)
     c = Campaign.objects.create(organizacion=env["org"], nombre="x", canal=env["canal"], mensaje="Hola")
     c.etiquetas.add(env["tag"])
