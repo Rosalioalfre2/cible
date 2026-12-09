@@ -6,8 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Skeleton, Tab, Table, TableBody, TableCell,
-  TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
+  Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Skeleton, Tab, Tabs, TextField, Tooltip, Typography,
 } from "@mui/material";
 import { Plus, Power, Settings, Trash2, Workflow } from "lucide-react";
 import { apiClient } from "@/lib/api";
@@ -16,7 +15,8 @@ import { PERMISOS } from "@/utils/permisos";
 import { formatDateTime } from "@/utils/format";
 import { parseApiError } from "@/utils/apiError";
 import { Stack } from "./Stack";
-import { unwrap, useAccion, useEjecuciones, useFlujos, type Flujo } from "./api";
+import { EjecucionesView } from "./EjecucionesView";
+import { unwrap, useAccion, useFlujos, type Flujo } from "./api";
 
 const esquema = z.object({
   nombre: z.string().trim().min(1, "El nombre es obligatorio.").max(120, "Máximo 120 caracteres."),
@@ -54,28 +54,6 @@ function NuevoDialog({ flujo, onClose }: { flujo: Flujo | null; onClose: () => v
   );
 }
 
-function Ejecuciones() {
-  const { data, isLoading } = useEjecuciones();
-  if (isLoading) return <Skeleton variant="rounded" height={200} />;
-  return (
-    <Box sx={{ overflowX: "auto" }}>
-      <Table size="small">
-        <TableHead><TableRow><TableCell>Fecha</TableCell><TableCell>Flujo</TableCell><TableCell>Versión</TableCell><TableCell>Estado</TableCell><TableCell>Nodo actual</TableCell><TableCell>Conversación</TableCell></TableRow></TableHead>
-        <TableBody>
-          {data?.map((r) => (
-            <TableRow key={r.id}>
-              <TableCell>{formatDateTime(r.creado_en)}</TableCell><TableCell>{r.flujo_nombre}</TableCell><TableCell>v{r.version_numero}</TableCell>
-              <TableCell><Chip size="small" color={r.estado === "error" ? "error" : r.estado === "completado" ? "success" : "default"} label={String(r.estado)} />{r.error ? ` ${r.error}` : ""}</TableCell>
-              <TableCell>{r.nodo_actual || "—"}</TableCell><TableCell>{r.conversacion_id ?? "—"}</TableCell>
-            </TableRow>
-          ))}
-          {!data?.length && <TableRow><TableCell colSpan={6}>Aún no hay ejecuciones.</TableCell></TableRow>}
-        </TableBody>
-      </Table>
-    </Box>
-  );
-}
-
 export function ListaFlujos() {
   const [tab, setTab] = useState(0);
   const { data, isLoading } = useFlujos();
@@ -96,9 +74,9 @@ export function ListaFlujos() {
         {puede && <Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setDlg("nuevo")}>Nuevo flujo</Button>}
       </Stack>
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}>
-        <Tab label="Flujos" /><Tab label="Ejecuciones recientes" />
+        <Tab label="Flujos" /><Tab label="Ejecuciones" />
       </Tabs>
-      {tab === 1 ? <Ejecuciones /> : isLoading ? <Skeleton variant="rounded" height={200} /> : (
+      {tab === 1 ? <EjecucionesView /> : isLoading ? <Skeleton variant="rounded" height={200} /> : (
         <Stack spacing={1.5}>
           {!data?.length && <Typography color="text.secondary">Aún no hay flujos. Crea el primero.</Typography>}
           {data?.map((f) => (
