@@ -566,3 +566,27 @@ def test_inbox_health_checks_db_and_procrastinate_migration(inbox_env):
         assert r2.data["database"] == "ok"
         assert r2.data["procrastinate"] == "migrated"
         assert r2.data["status"] == "ok"
+
+
+@pytest.mark.django_db
+def test_marcar_sla_vencidos_marca_y_emite_una_sola_vez(inbox_env, monkeypatch):
+    from apps.inbox import services
+
+    eventos = []
+    monkeypatch.setattr(
+        services, "publish_inbox_event", lambda org_id, tipo, data: eventos.append((tipo, data))
+    )
+    conv = Conversation.objects.create(
+        organizacion=inbox_env["org"],
+        canal=inbox_env["channel"],
+        asignado_a=inbox_env["asesor1"],
+        contacto_external_id="50370001111",
+        sla_primera_respuesta_vence_en=timezone.now() - timedelta(minutes=5),
+    )
+    assert services.marcar_sla_vencidos() == 1
+    conv.refresh_from_db()
+    assert conv.sla_incumplido is True
+    assert eventos[0][0] == "conversation.sla_breached"
+    assert eventos[0][1]["asignado_a_id"] == inbox_env["asesor1"].id
+    assert services.marcar_sla_vencidos() == 0
+    assert len(eventos) == 1

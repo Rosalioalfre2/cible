@@ -300,3 +300,11 @@ export async function fetchContact360(contactId: number): Promise<Contact360> {
   if (error || !data) throw error;
   return data;
 }
+
+export async function fetchApprovedTemplates(canalId: number) {
+  const { data, error } = await apiClient.GET("/api/campanas/plantillas/", {
+    params: { query: { page_size: 200 } },
+  });
+  if (error || !data) throw error;
+  return data.results.filter((t) => t.canal === canalId && t.estado.toUpperCase() === "APPROVED");
+}
