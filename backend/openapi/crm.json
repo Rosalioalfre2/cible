@@ -231,6 +231,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Campaign'
           description: ''
+  /api/campanas/campanas/{id}/metricas/:
+    get:
+      operationId: campanas_campanas_metricas_retrieve
+      description: ModelViewSet base aislado por organización.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Campaña.
+        required: true
+      tags:
+      - campanas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricasCampana'
+          description: ''
   /api/campanas/campanas/{id}/pausar/:
     post:
       operationId: campanas_campanas_pausar_create
@@ -298,6 +320,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Campaign'
+          description: ''
+  /api/campanas/campanas/audiencia/:
+    post:
+      operationId: campanas_campanas_audiencia_create
+      description: Conteo previo de la audiencia según etiquetas incluidas/excluidas.
+      tags:
+      - campanas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AudienciaEntradaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AudienciaEntradaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AudienciaEntradaRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Audiencia'
           description: ''
   /api/campanas/configuracion/:
     get:
@@ -525,6 +573,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReporteCsat'
+          description: ''
+  /api/campanas/reportes/encuestas-tendencia/:
+    get:
+      operationId: campanas_reportes_encuestas_tendencia_retrieve
+      description: Tendencia CSAT/NPS por periodo y por asesor.
+      parameters:
+      - in: query
+        name: agrupar
+        schema:
+          type: string
+          enum:
+          - mes
+          - semana
+      - in: query
+        name: desde
+        schema:
+          type: string
+        description: Fecha ISO YYYY-MM-DD
+      - in: query
+        name: hasta
+        schema:
+          type: string
+        description: Fecha ISO YYYY-MM-DD
+      - in: query
+        name: tipo
+        schema:
+          type: string
+          enum:
+          - csat
+          - nps
+      tags:
+      - campanas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TendenciaEncuestas'
           description: ''
   /api/campanas/reportes/sla/:
     get:
@@ -770,6 +858,164 @@ paths:
               schema:
                 $ref: '#/components/schemas/Sequence'
           description: ''
+  /api/campanas/zonas-horarias/:
+    get:
+      operationId: campanas_zonas_horarias_list
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: page_size
+        required: false
+        in: query
+        description: Número de resultados a devolver por página.
+        schema:
+          type: integer
+      tags:
+      - campanas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedZonaHorariaReglaList'
+          description: ''
+    post:
+      operationId: campanas_zonas_horarias_create
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      tags:
+      - campanas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZonaHorariaRegla'
+          description: ''
+  /api/campanas/zonas-horarias/{id}/:
+    get:
+      operationId: campanas_zonas_horarias_retrieve
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este zona horaria regla.
+        required: true
+      tags:
+      - campanas
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZonaHorariaRegla'
+          description: ''
+    put:
+      operationId: campanas_zonas_horarias_update
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este zona horaria regla.
+        required: true
+      tags:
+      - campanas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ZonaHorariaReglaRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZonaHorariaRegla'
+          description: ''
+    patch:
+      operationId: campanas_zonas_horarias_partial_update
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este zona horaria regla.
+        required: true
+      tags:
+      - campanas
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedZonaHorariaReglaRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedZonaHorariaReglaRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedZonaHorariaReglaRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ZonaHorariaRegla'
+          description: ''
+    delete:
+      operationId: campanas_zonas_horarias_destroy
+      description: Reglas país → zona horaria para el envío a hora local del contacto.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este zona horaria regla.
+        required: true
+      tags:
+      - campanas
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/channels/canales/:
     get:
       operationId: channels_canales_list
@@ -2498,6 +2744,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedHabeasDataRecordList'
           description: ''
+  /api/contacts/contactos/{id}/linea-tiempo/:
+    get:
+      operationId: contacts_contactos_linea_tiempo_list
+      description: ModelViewSet base aislado por organización.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Contacto.
+        required: true
+      tags:
+      - Contactos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ContactTimelineEvent'
+          description: ''
   /api/contacts/contactos/{id}/restaurar/:
     post:
       operationId: contacts_contactos_restaurar_create
@@ -2519,6 +2789,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Contact'
+          description: ''
+  /api/contacts/contactos/duplicados/:
+    get:
+      operationId: contacts_contactos_duplicados_list
+      description: ModelViewSet base aislado por organización.
+      tags:
+      - Contactos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DuplicateGroup'
           description: ''
   /api/contacts/contactos/exportar/:
     get:
@@ -2545,6 +2832,33 @@ paths:
               schema:
                 type: string
                 format: binary
+          description: ''
+  /api/contacts/contactos/fusionar/:
+    post:
+      operationId: contacts_contactos_fusionar_create
+      description: ModelViewSet base aislado por organización.
+      tags:
+      - Contactos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactMergeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ContactMergeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ContactMergeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
           description: ''
   /api/contacts/contactos/importar/:
     post:
@@ -3820,6 +4134,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Organization'
+          description: ''
+  /api/core/organizacion/exportar/:
+    get:
+      operationId: core_organizacion_exportar_retrieve
+      description: Descarga un ZIP de CSV con contactos, conversaciones y mensajes
+        de la organización.
+      tags:
+      - Marca
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
           description: ''
   /api/core/permisos/:
     get:
@@ -5643,6 +5974,48 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/flujos/configuracion/:
+    get:
+      operationId: flujos_configuracion_retrieve
+      description: Reintentos automáticos de ejecuciones (límite y backoff) editables
+        en BD.
+      tags:
+      - flujos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowSettings'
+          description: ''
+    put:
+      operationId: flujos_configuracion_update
+      description: Reintentos automáticos de ejecuciones (límite y backoff) editables
+        en BD.
+      tags:
+      - flujos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlowSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FlowSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FlowSettingsRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowSettings'
+          description: ''
   /api/flujos/ejecuciones/:
     get:
       operationId: flujos_ejecuciones_list
@@ -5675,6 +6048,28 @@ paths:
     get:
       operationId: flujos_ejecuciones_retrieve
       description: ReadOnlyModelViewSet base aislado por organización.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este Ejecución de flujo.
+        required: true
+      tags:
+      - flujos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlowRun'
+          description: ''
+  /api/flujos/ejecuciones/{id}/reintentar/:
+    post:
+      operationId: flujos_ejecuciones_reintentar_create
+      description: Reanuda una ejecución fallida desde el nodo que falló.
       parameters:
       - in: path
         name: id
@@ -6377,6 +6772,50 @@ paths:
               schema:
                 type: object
                 additionalProperties: {}
+          description: ''
+  /api/ia/conversaciones/{id}/resumen/:
+    post:
+      operationId: ia_conversaciones_resumen_create
+      description: 'Base: conversación visible para el asesor (misma regla que la
+        bandeja) y permiso del copiloto.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - ia
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConversationSummary'
+          description: ''
+  /api/ia/conversaciones/{id}/sugerencias/:
+    post:
+      operationId: ia_conversaciones_sugerencias_create
+      description: 'Base: conversación visible para el asesor (misma regla que la
+        bandeja) y permiso del copiloto.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - ia
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sugerencias'
           description: ''
   /api/ia/funciones/:
     get:
@@ -9709,6 +10148,30 @@ components:
         automatico:
           type: boolean
           default: false
+    Audiencia:
+      type: object
+      properties:
+        total:
+          type: integer
+        enviables:
+          type: integer
+        omitidos:
+          type: integer
+      required:
+      - enviables
+      - omitidos
+      - total
+    AudienciaEntradaRequest:
+      type: object
+      properties:
+        etiquetas:
+          type: array
+          items:
+            type: integer
+        etiquetas_excluir:
+          type: array
+          items:
+            type: integer
     AuthProviders:
       type: object
       properties:
@@ -10124,6 +10587,22 @@ components:
           type: array
           items:
             type: integer
+        etiquetas_excluir:
+          type: array
+          items:
+            type: integer
+        plantilla_b:
+          type: integer
+          nullable: true
+        porcentaje_b:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        hora_envio_local:
+          type: string
+          format: time
+          nullable: true
         estado:
           allOf:
           - $ref: '#/components/schemas/CampaignEstadoEnum'
@@ -10193,6 +10672,22 @@ components:
           type: array
           items:
             type: integer
+        etiquetas_excluir:
+          type: array
+          items:
+            type: integer
+        plantilla_b:
+          type: integer
+          nullable: true
+        porcentaje_b:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        hora_envio_local:
+          type: string
+          format: time
+          nullable: true
         programada_en:
           type: string
           format: date-time
@@ -11262,6 +11757,11 @@ components:
         metricas:
           type: object
           additionalProperties: {}
+        resumenes_ia:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
       required:
       - actividades_proximas
       - casos
@@ -11270,6 +11770,7 @@ components:
       - historial_cambios
       - historial_habeas_data
       - metricas
+      - resumenes_ia
       - solicitudes_habeas_data
     ContactImportRequest:
       type: object
@@ -11301,6 +11802,18 @@ components:
       - creados
       - errores
       - omitidos
+    ContactMergeRequest:
+      type: object
+      properties:
+        principal:
+          type: integer
+        duplicados:
+          type: array
+          items:
+            type: integer
+      required:
+      - duplicados
+      - principal
     ContactRequest:
       type: object
       properties:
@@ -11415,6 +11928,42 @@ components:
           maxLength: 180
       required:
       - nombre
+    ContactTimelineEvent:
+      type: object
+      properties:
+        conversacion_id:
+          type: integer
+        canal:
+          type: string
+        canal_tipo:
+          type: string
+        asunto:
+          type: string
+        tipo:
+          type: string
+        direccion:
+          type: string
+        contenido:
+          type: string
+        autor:
+          type: string
+          nullable: true
+        es_bot:
+          type: boolean
+        fecha:
+          type: string
+          nullable: true
+      required:
+      - asunto
+      - autor
+      - canal
+      - canal_tipo
+      - contenido
+      - conversacion_id
+      - direccion
+      - es_bot
+      - fecha
+      - tipo
     Conversation:
       type: object
       properties:
@@ -11629,6 +12178,36 @@ components:
       required:
       - canal
       - contacto_external_id
+    ConversationSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        conversacion:
+          type: integer
+          readOnly: true
+        texto:
+          type: string
+          readOnly: true
+        es_mock:
+          type: boolean
+          readOnly: true
+        creado_por_nombre:
+          type: string
+          readOnly: true
+          default: ''
+        creado_en:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - conversacion
+      - creado_en
+      - creado_por_nombre
+      - es_mock
+      - id
+      - texto
     Csat:
       type: object
       properties:
@@ -11675,6 +12254,8 @@ components:
       properties:
         activa:
           type: boolean
+        tipo:
+          $ref: '#/components/schemas/Tipo754Enum'
         texto:
           type: string
         plantilla:
@@ -11690,6 +12271,8 @@ components:
       properties:
         activa:
           type: boolean
+        tipo:
+          $ref: '#/components/schemas/Tipo754Enum'
         texto:
           type: string
           minLength: 1
@@ -11907,6 +12490,20 @@ components:
           type: boolean
       required:
       - dominio
+    DuplicateGroup:
+      type: object
+      properties:
+        coincide_por:
+          type: array
+          items:
+            type: string
+        contactos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Contact'
+      required:
+      - coincide_por
+      - contactos
     EmailAccount:
       type: object
       properties:
@@ -12523,6 +13120,14 @@ components:
         error:
           type: string
           maxLength: 300
+        error_nodo:
+          type: string
+          maxLength: 60
+        reintentos:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
         creado_en:
           type: string
           format: date-time
@@ -12552,6 +13157,28 @@ components:
         * `completado` - Completado
         * `derivado` - Derivado
         * `error` - Error
+    FlowSettings:
+      type: object
+      properties:
+        max_reintentos:
+          type: integer
+          maximum: 10
+          minimum: 0
+        backoff_segundos:
+          type: integer
+          maximum: 3600
+          minimum: 0
+    FlowSettingsRequest:
+      type: object
+      properties:
+        max_reintentos:
+          type: integer
+          maximum: 10
+          minimum: 0
+        backoff_segundos:
+          type: integer
+          maximum: 3600
+          minimum: 0
     FlowVersion:
       type: object
       properties:
@@ -13047,11 +13674,41 @@ components:
           type: string
         database:
           type: string
+        worker:
+          $ref: '#/components/schemas/HealthWorker'
+        ia:
+          $ref: '#/components/schemas/HealthIA'
       required:
       - app_env
       - database
+      - ia
       - outbound_mode
       - status
+      - worker
+    HealthIA:
+      type: object
+      properties:
+        estado:
+          type: string
+        activos:
+          type: integer
+        modo_mock:
+          type: integer
+      required:
+      - estado
+    HealthWorker:
+      type: object
+      properties:
+        estado:
+          type: string
+        ultimo_latido:
+          type: string
+          format: date-time
+          nullable: true
+        trabajos_atascados:
+          type: integer
+      required:
+      - estado
     ImportarDatosRequest:
       type: object
       properties:
@@ -13481,6 +14138,37 @@ components:
         * `sticker` - Sticker
         * `comment` - Comentario en publicación
         * `system` - Sistema
+    MetricasCampana:
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/MetricasGrupo'
+        por_variante:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/MetricasGrupo'
+      required:
+      - por_variante
+      - total
+    MetricasGrupo:
+      type: object
+      properties:
+        enviados:
+          type: integer
+        entregados:
+          type: integer
+        leidos:
+          type: integer
+        fallidos:
+          type: integer
+        respondidos:
+          type: integer
+      required:
+      - entregados
+      - enviados
+      - fallidos
+      - leidos
+      - respondidos
     MetricasOrganizacion:
       type: object
       properties:
@@ -15068,6 +15756,31 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WebhookEventLog'
+    PaginatedZonaHorariaReglaList:
+      type: object
+      required:
+      - count
+      - page
+      - page_size
+      - total_pages
+      - results
+      properties:
+        count:
+          type: integer
+          example: 42
+        page:
+          type: integer
+          example: 1
+        page_size:
+          type: integer
+          example: 25
+        total_pages:
+          type: integer
+          example: 2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ZonaHorariaRegla'
     PatchedACDRuleRequest:
       type: object
       properties:
@@ -15332,6 +16045,22 @@ components:
           type: array
           items:
             type: integer
+        etiquetas_excluir:
+          type: array
+          items:
+            type: integer
+        plantilla_b:
+          type: integer
+          nullable: true
+        porcentaje_b:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 0
+          format: int64
+        hora_envio_local:
+          type: string
+          format: time
+          nullable: true
         programada_en:
           type: string
           format: date-time
@@ -16163,6 +16892,17 @@ components:
           type: string
           writeOnly: true
           minLength: 8
+    PatchedZonaHorariaReglaRequest:
+      type: object
+      properties:
+        pais:
+          type: string
+          minLength: 1
+          maxLength: 100
+        zona_horaria:
+          type: string
+          minLength: 1
+          maxLength: 64
     PauseBotRequest:
       type: object
       properties:
@@ -17010,6 +17750,23 @@ components:
         grafo:
           type: object
           additionalProperties: {}
+        contacto_id:
+          type: integer
+    Sugerencias:
+      type: object
+      properties:
+        sugerencias:
+          type: array
+          items:
+            type: string
+        usa_conocimiento:
+          type: boolean
+        mock:
+          type: boolean
+      required:
+      - mock
+      - sugerencias
+      - usa_conocimiento
     TelegramWebhookRegisterResponse:
       type: object
       properties:
@@ -17064,6 +17821,86 @@ components:
       - idioma
       - nombre
       - sincronizada_en
+    TendenciaAsesor:
+      type: object
+      properties:
+        respuestas:
+          type: integer
+        valor:
+          type: number
+          format: double
+          nullable: true
+        asesor:
+          type: string
+          nullable: true
+        serie:
+          type: array
+          items:
+            $ref: '#/components/schemas/TendenciaPeriodo'
+      required:
+      - asesor
+      - respuestas
+      - serie
+      - valor
+    TendenciaEncuestas:
+      type: object
+      properties:
+        tipo:
+          $ref: '#/components/schemas/Tipo754Enum'
+        agrupar:
+          type: string
+        general:
+          $ref: '#/components/schemas/TendenciaPunto'
+        por_periodo:
+          type: array
+          items:
+            $ref: '#/components/schemas/TendenciaPeriodo'
+        por_asesor:
+          type: array
+          items:
+            $ref: '#/components/schemas/TendenciaAsesor'
+      required:
+      - agrupar
+      - general
+      - por_asesor
+      - por_periodo
+      - tipo
+    TendenciaPeriodo:
+      type: object
+      properties:
+        respuestas:
+          type: integer
+        valor:
+          type: number
+          format: double
+          nullable: true
+        periodo:
+          type: string
+          format: date
+      required:
+      - periodo
+      - respuestas
+      - valor
+    TendenciaPunto:
+      type: object
+      properties:
+        respuestas:
+          type: integer
+        valor:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - respuestas
+      - valor
+    Tipo754Enum:
+      enum:
+      - csat
+      - nps
+      type: string
+      description: |-
+        * `csat` - CSAT (1–5)
+        * `nps` - NPS (0–10)
     TipoCanalEnum:
       enum:
       - whatsapp_cloud
@@ -17345,6 +18182,36 @@ components:
       - id
       - proveedor
       - recibido_en
+    ZonaHorariaRegla:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        pais:
+          type: string
+          maxLength: 100
+        zona_horaria:
+          type: string
+          maxLength: 64
+      required:
+      - id
+      - pais
+      - zona_horaria
+    ZonaHorariaReglaRequest:
+      type: object
+      properties:
+        pais:
+          type: string
+          minLength: 1
+          maxLength: 100
+        zona_horaria:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - pais
+      - zona_horaria
   securitySchemes:
     jwtAuth:
       type: http

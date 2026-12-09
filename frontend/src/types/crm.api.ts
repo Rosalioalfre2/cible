@@ -76,6 +76,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campanas/campanas/{id}/metricas/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ModelViewSet base aislado por organización. */
+        get: operations["campanas_campanas_metricas_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campanas/campanas/{id}/pausar/": {
         parameters: {
             query?: never;
@@ -104,6 +121,23 @@ export interface paths {
         put?: never;
         /** @description ModelViewSet base aislado por organización. */
         post: operations["campanas_campanas_programar_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campanas/campanas/audiencia/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Conteo previo de la audiencia según etiquetas incluidas/excluidas. */
+        post: operations["campanas_campanas_audiencia_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -232,6 +266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/campanas/reportes/encuestas-tendencia/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Tendencia CSAT/NPS por periodo y por asesor. */
+        get: operations["campanas_reportes_encuestas_tendencia_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/campanas/reportes/sla/": {
         parameters: {
             query?: never;
@@ -319,6 +370,44 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/campanas/zonas-horarias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        get: operations["campanas_zonas_horarias_list"];
+        put?: never;
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        post: operations["campanas_zonas_horarias_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/campanas/zonas-horarias/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        get: operations["campanas_zonas_horarias_retrieve"];
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        put: operations["campanas_zonas_horarias_update"];
+        post?: never;
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        delete: operations["campanas_zonas_horarias_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Reglas país → zona horaria para el envío a hora local del contacto. */
+        patch: operations["campanas_zonas_horarias_partial_update"];
         trace?: never;
     };
     "/api/channels/canales/": {
@@ -960,6 +1049,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/contactos/{id}/linea-tiempo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ModelViewSet base aislado por organización. */
+        get: operations["contacts_contactos_linea_tiempo_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/contactos/{id}/restaurar/": {
         parameters: {
             query?: never;
@@ -977,6 +1083,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/contacts/contactos/duplicados/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description ModelViewSet base aislado por organización. */
+        get: operations["contacts_contactos_duplicados_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/contacts/contactos/exportar/": {
         parameters: {
             query?: never;
@@ -988,6 +1111,23 @@ export interface paths {
         get: operations["contacts_contactos_exportar_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/contacts/contactos/fusionar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description ModelViewSet base aislado por organización. */
+        post: operations["contacts_contactos_fusionar_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1619,6 +1759,23 @@ export interface paths {
         patch: operations["core_organizacion_partial_update"];
         trace?: never;
     };
+    "/api/core/organizacion/exportar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Descarga un ZIP de CSV con contactos, conversaciones y mensajes de la organización. */
+        get: operations["core_organizacion_exportar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/core/permisos/": {
         parameters: {
             query?: never;
@@ -2195,6 +2352,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/flujos/configuracion/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Reintentos automáticos de ejecuciones (límite y backoff) editables en BD. */
+        get: operations["flujos_configuracion_retrieve"];
+        /** @description Reintentos automáticos de ejecuciones (límite y backoff) editables en BD. */
+        put: operations["flujos_configuracion_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/flujos/ejecuciones/": {
         parameters: {
             query?: never;
@@ -2223,6 +2398,23 @@ export interface paths {
         get: operations["flujos_ejecuciones_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/flujos/ejecuciones/{id}/reintentar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reanuda una ejecución fallida desde el nodo que falló. */
+        post: operations["flujos_ejecuciones_reintentar_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2504,6 +2696,40 @@ export interface paths {
         get: operations["ia_consumo_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ia/conversaciones/{id}/resumen/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: conversación visible para el asesor (misma regla que la bandeja) y permiso del copiloto. */
+        post: operations["ia_conversaciones_resumen_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/ia/conversaciones/{id}/sugerencias/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Base: conversación visible para el asesor (misma regla que la bandeja) y permiso del copiloto. */
+        post: operations["ia_conversaciones_sugerencias_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3754,6 +3980,15 @@ export interface components {
             /** @default false */
             automatico: boolean;
         };
+        Audiencia: {
+            total: number;
+            enviables: number;
+            omitidos: number;
+        };
+        AudienciaEntradaRequest: {
+            etiquetas?: number[];
+            etiquetas_excluir?: number[];
+        };
         AuthProviders: {
             google_enabled: boolean;
         };
@@ -3904,6 +4139,12 @@ export interface components {
             plantilla?: number | null;
             mensaje?: string;
             etiquetas?: number[];
+            etiquetas_excluir?: number[];
+            plantilla_b?: number | null;
+            /** Format: int64 */
+            porcentaje_b?: number;
+            /** Format: time */
+            hora_envio_local?: string | null;
             readonly estado: components["schemas"]["CampaignEstadoEnum"];
             /** Format: date-time */
             programada_en?: string | null;
@@ -3933,6 +4174,12 @@ export interface components {
             plantilla?: number | null;
             mensaje?: string;
             etiquetas?: number[];
+            etiquetas_excluir?: number[];
+            plantilla_b?: number | null;
+            /** Format: int64 */
+            porcentaje_b?: number;
+            /** Format: time */
+            hora_envio_local?: string | null;
             /** Format: date-time */
             programada_en?: string | null;
         };
@@ -4339,6 +4586,9 @@ export interface components {
             metricas: {
                 [key: string]: unknown;
             };
+            resumenes_ia: {
+                [key: string]: unknown;
+            }[];
         };
         ContactImportRequest: {
             /** Format: binary */
@@ -4353,6 +4603,10 @@ export interface components {
             errores: {
                 [key: string]: unknown;
             }[];
+        };
+        ContactMergeRequest: {
+            principal: number;
+            duplicados: number[];
         };
         ContactRequest: {
             organizacion_aliada?: number | null;
@@ -4390,6 +4644,18 @@ export interface components {
             nombre: string;
             color?: string;
             descripcion?: string;
+        };
+        ContactTimelineEvent: {
+            conversacion_id: number;
+            canal: string;
+            canal_tipo: string;
+            asunto: string;
+            tipo: string;
+            direccion: string;
+            contenido: string;
+            autor: string | null;
+            es_bot: boolean;
+            fecha: string | null;
         };
         Conversation: {
             readonly id: number;
@@ -4467,6 +4733,16 @@ export interface components {
             etiquetas?: unknown;
             metadata?: unknown;
         };
+        ConversationSummary: {
+            readonly id: number;
+            readonly conversacion: number;
+            readonly texto: string;
+            readonly es_mock: boolean;
+            /** @default  */
+            readonly creado_por_nombre: string;
+            /** Format: date-time */
+            readonly creado_en: string;
+        };
         Csat: {
             readonly id: number;
             conversacion: number;
@@ -4484,6 +4760,7 @@ export interface components {
         };
         CsatSettings: {
             activa?: boolean;
+            tipo?: components["schemas"]["Tipo754Enum"];
             texto?: string;
             plantilla?: number | null;
             /** Format: int64 */
@@ -4491,6 +4768,7 @@ export interface components {
         };
         CsatSettingsRequest: {
             activa?: boolean;
+            tipo?: components["schemas"]["Tipo754Enum"];
             texto?: string;
             plantilla?: number | null;
             /** Format: int64 */
@@ -4578,6 +4856,10 @@ export interface components {
         DominioRequest: {
             dominio: string;
             es_principal?: boolean;
+        };
+        DuplicateGroup: {
+            coincide_por: string[];
+            contactos: components["schemas"]["Contact"][];
         };
         EmailAccount: {
             readonly id: number;
@@ -4825,6 +5107,9 @@ export interface components {
             /** Format: date-time */
             reanudar_en?: string | null;
             error?: string;
+            error_nodo?: string;
+            /** Format: int64 */
+            reintentos?: number;
             /** Format: date-time */
             readonly creado_en: string;
             /** Format: date-time */
@@ -4839,6 +5124,14 @@ export interface components {
          * @enum {string}
          */
         FlowRunEstadoEnum: "en_curso" | "esperando" | "completado" | "derivado" | "error";
+        FlowSettings: {
+            max_reintentos?: number;
+            backoff_segundos?: number;
+        };
+        FlowSettingsRequest: {
+            max_reintentos?: number;
+            backoff_segundos?: number;
+        };
         FlowVersion: {
             readonly id: number;
             readonly numero: number;
@@ -5042,6 +5335,19 @@ export interface components {
             app_env: string;
             outbound_mode: string;
             database: string;
+            worker: components["schemas"]["HealthWorker"];
+            ia: components["schemas"]["HealthIA"];
+        };
+        HealthIA: {
+            estado: string;
+            activos?: number;
+            modo_mock?: number;
+        };
+        HealthWorker: {
+            estado: string;
+            /** Format: date-time */
+            ultimo_latido?: string | null;
+            trabajos_atascados?: number;
         };
         ImportarDatosRequest: {
             /** Format: binary */
@@ -5213,6 +5519,19 @@ export interface components {
          * @enum {string}
          */
         MessageTipoEnum: "text" | "image" | "audio" | "video" | "document" | "template" | "interactive" | "location" | "sticker" | "comment" | "system";
+        MetricasCampana: {
+            total: components["schemas"]["MetricasGrupo"];
+            por_variante: {
+                [key: string]: components["schemas"]["MetricasGrupo"];
+            };
+        };
+        MetricasGrupo: {
+            enviados: number;
+            entregados: number;
+            leidos: number;
+            fallidos: number;
+            respondidos: number;
+        };
         MetricasOrganizacion: {
             organizacion_id: number;
             usuarios: components["schemas"]["UsuariosMetrica"];
@@ -5872,6 +6191,17 @@ export interface components {
             total_pages: number;
             results: components["schemas"]["WebhookEventLog"][];
         };
+        PaginatedZonaHorariaReglaList: {
+            /** @example 42 */
+            count: number;
+            /** @example 1 */
+            page: number;
+            /** @example 25 */
+            page_size: number;
+            /** @example 2 */
+            total_pages: number;
+            results: components["schemas"]["ZonaHorariaRegla"][];
+        };
         PatchedACDRuleRequest: {
             nombre?: string;
             departamento?: number | null;
@@ -5970,6 +6300,12 @@ export interface components {
             plantilla?: number | null;
             mensaje?: string;
             etiquetas?: number[];
+            etiquetas_excluir?: number[];
+            plantilla_b?: number | null;
+            /** Format: int64 */
+            porcentaje_b?: number;
+            /** Format: time */
+            hora_envio_local?: string | null;
             /** Format: date-time */
             programada_en?: string | null;
         };
@@ -6294,6 +6630,10 @@ export interface components {
              */
             is_active?: boolean;
             password?: string;
+        };
+        PatchedZonaHorariaReglaRequest: {
+            pais?: string;
+            zona_horaria?: string;
         };
         PauseBotRequest: {
             minutos?: number | null;
@@ -6621,6 +6961,12 @@ export interface components {
             grafo?: {
                 [key: string]: unknown;
             };
+            contacto_id?: number;
+        };
+        Sugerencias: {
+            sugerencias: string[];
+            usa_conocimiento: boolean;
+            mock: boolean;
         };
         TelegramWebhookRegisterResponse: {
             ok: boolean;
@@ -6641,6 +6987,38 @@ export interface components {
             /** Format: date-time */
             readonly sincronizada_en: string | null;
         };
+        TendenciaAsesor: {
+            respuestas: number;
+            /** Format: double */
+            valor: number | null;
+            asesor: string | null;
+            serie: components["schemas"]["TendenciaPeriodo"][];
+        };
+        TendenciaEncuestas: {
+            tipo: components["schemas"]["Tipo754Enum"];
+            agrupar: string;
+            general: components["schemas"]["TendenciaPunto"];
+            por_periodo: components["schemas"]["TendenciaPeriodo"][];
+            por_asesor: components["schemas"]["TendenciaAsesor"][];
+        };
+        TendenciaPeriodo: {
+            respuestas: number;
+            /** Format: double */
+            valor: number | null;
+            /** Format: date */
+            periodo: string;
+        };
+        TendenciaPunto: {
+            respuestas: number;
+            /** Format: double */
+            valor: number | null;
+        };
+        /**
+         * @description * `csat` - CSAT (1–5)
+         *     * `nps` - NPS (0–10)
+         * @enum {string}
+         */
+        Tipo754Enum: "csat" | "nps";
         /**
          * @description * `whatsapp_cloud` - WhatsApp Cloud API (Oficial)
          *     * `whatsapp_qr` - WhatsApp Business QR (Evolution)
@@ -6771,6 +7149,15 @@ export interface components {
             payload?: unknown;
             /** Format: date-time */
             readonly recibido_en: string;
+        };
+        ZonaHorariaRegla: {
+            readonly id: number;
+            pais: string;
+            zona_horaria: string;
+        };
+        ZonaHorariaReglaRequest: {
+            pais: string;
+            zona_horaria: string;
         };
     };
     responses: never;
@@ -6985,6 +7372,28 @@ export interface operations {
             };
         };
     };
+    campanas_campanas_metricas_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Campaña. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricasCampana"];
+                };
+            };
+        };
+    };
     campanas_campanas_pausar_create: {
         parameters: {
             query?: never;
@@ -7037,6 +7446,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Campaign"];
+                };
+            };
+        };
+    };
+    campanas_campanas_audiencia_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AudienciaEntradaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["AudienciaEntradaRequest"];
+                "multipart/form-data": components["schemas"]["AudienciaEntradaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Audiencia"];
                 };
             };
         };
@@ -7267,6 +7701,32 @@ export interface operations {
             };
         };
     };
+    campanas_reportes_encuestas_tendencia_retrieve: {
+        parameters: {
+            query?: {
+                agrupar?: "mes" | "semana";
+                /** @description Fecha ISO YYYY-MM-DD */
+                desde?: string;
+                /** @description Fecha ISO YYYY-MM-DD */
+                hasta?: string;
+                tipo?: "csat" | "nps";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TendenciaEncuestas"];
+                };
+            };
+        };
+    };
     campanas_reportes_sla_retrieve: {
         parameters: {
             query?: {
@@ -7487,6 +7947,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sequence"];
+                };
+            };
+        };
+    };
+    campanas_zonas_horarias_list: {
+        parameters: {
+            query?: {
+                /** @description Un número de página dentro del conjunto de resultados paginado. */
+                page?: number;
+                /** @description Número de resultados a devolver por página. */
+                page_size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedZonaHorariaReglaList"];
+                };
+            };
+        };
+    };
+    campanas_zonas_horarias_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonaHorariaReglaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZonaHorariaReglaRequest"];
+                "multipart/form-data": components["schemas"]["ZonaHorariaReglaRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonaHorariaRegla"];
+                };
+            };
+        };
+    };
+    campanas_zonas_horarias_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este zona horaria regla. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonaHorariaRegla"];
+                };
+            };
+        };
+    };
+    campanas_zonas_horarias_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este zona horaria regla. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ZonaHorariaReglaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ZonaHorariaReglaRequest"];
+                "multipart/form-data": components["schemas"]["ZonaHorariaReglaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonaHorariaRegla"];
+                };
+            };
+        };
+    };
+    campanas_zonas_horarias_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este zona horaria regla. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    campanas_zonas_horarias_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este zona horaria regla. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedZonaHorariaReglaRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedZonaHorariaReglaRequest"];
+                "multipart/form-data": components["schemas"]["PatchedZonaHorariaReglaRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ZonaHorariaRegla"];
                 };
             };
         };
@@ -9089,6 +9697,28 @@ export interface operations {
             };
         };
     };
+    contacts_contactos_linea_tiempo_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Contacto. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactTimelineEvent"][];
+                };
+            };
+        };
+    };
     contacts_contactos_restaurar_create: {
         parameters: {
             query?: never;
@@ -9111,6 +9741,25 @@ export interface operations {
             };
         };
     };
+    contacts_contactos_duplicados_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuplicateGroup"][];
+                };
+            };
+        };
+    };
     contacts_contactos_exportar_retrieve: {
         parameters: {
             query?: {
@@ -9129,6 +9778,31 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+        };
+    };
+    contacts_contactos_fusionar_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContactMergeRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["ContactMergeRequest"];
+                "multipart/form-data": components["schemas"]["ContactMergeRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Contact"];
                 };
             };
         };
@@ -10370,6 +11044,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Organization"];
+                };
+            };
+        };
+    };
+    core_organizacion_exportar_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
                 };
             };
         };
@@ -12024,6 +12717,50 @@ export interface operations {
             };
         };
     };
+    flujos_configuracion_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowSettings"];
+                };
+            };
+        };
+    };
+    flujos_configuracion_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["FlowSettingsRequest"];
+                "application/x-www-form-urlencoded": components["schemas"]["FlowSettingsRequest"];
+                "multipart/form-data": components["schemas"]["FlowSettingsRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowSettings"];
+                };
+            };
+        };
+    };
     flujos_ejecuciones_list: {
         parameters: {
             query?: {
@@ -12049,6 +12786,28 @@ export interface operations {
         };
     };
     flujos_ejecuciones_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Un valor de entero único que identifique este Ejecución de flujo. */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlowRun"];
+                };
+            };
+        };
+    };
+    flujos_ejecuciones_reintentar_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -12690,6 +13449,48 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    ia_conversaciones_resumen_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationSummary"];
+                };
+            };
+        };
+    };
+    ia_conversaciones_sugerencias_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sugerencias"];
                 };
             };
         };

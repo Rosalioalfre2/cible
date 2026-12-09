@@ -6,6 +6,12 @@ Todos los cambios relevantes de Cible se documentan aquí. El formato sigue [Kee
 
 ### Agregado
 - Autenticación con Google (OAuth 2.0 / OIDC con PKCE `S256`, `state` de un solo uso y validación RS256 de `id_token` + `nonce`) configurable por despliegue (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`), acceso restringido a usuarios existentes, soporte obligatorio de 2FA (TOTP) cuando está activo, vinculación/desvinculación desde `/seguridad` y registro en auditoría.
+- Bandeja: alerta en tiempo real (SSE) de conversaciones que incumplen el SLA, mediante una tarea periódica de `procrastinate`, y selector de plantillas aprobadas cuando vence la ventana de 24 h de WhatsApp.
+- Flujos: reintento manual y automático desde el nodo fallido (límite y backoff configurables), simulador con traza nodo a nodo y contacto de prueba, y vista de ejecuciones con filtros y detalle de errores.
+- Campañas: exclusión por etiquetas con conteo previo de la audiencia, envío a la hora local del contacto (reglas país → zona horaria), A/B de plantillas, métricas por campaña y encuestas NPS junto a CSAT con tendencia por asesor y periodo.
+- IA: sugerencias de respuesta con RAG y resumen de conversación para el asesor (permiso `ia:copiloto:usar`), y consumo desglosado por función.
+- Contactos: detección y fusión de duplicados (permiso `contactos:contacto:fusionar`) y línea de tiempo unificada entre canales.
+- Robustez: idempotencia de mensajes entrantes (restricción única por canal e id externo), `/api/core/health/` con estado del worker y de la IA, y exportación de los datos de una organización en ZIP de CSV (`exportar_organizacion` y `GET /api/core/organizacion/exportar/`, permiso `core:organizacion:exportar`). Tras actualizar, ejecutar `python manage.py seed_permisos`.
 
 ## [0.1.0] - 2026-12-04
 

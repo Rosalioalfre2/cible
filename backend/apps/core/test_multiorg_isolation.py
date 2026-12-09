@@ -39,7 +39,7 @@ from apps.ai_engine.models import (
     KnowledgeDocument,
 )
 from apps.campaigns import services as camp_services
-from apps.campaigns.models import Campaign, Sequence, SequenceStep, Template
+from apps.campaigns.models import Campaign, Sequence, SequenceStep, Template, ZonaHorariaRegla
 from apps.channels.email import ParsedEmailAttachment, _save_email_attachments
 from apps.channels.evolution import EvolutionAPIClient, EvolutionAPIError
 from apps.channels.meta import compute_meta_hmac_signature
@@ -243,6 +243,7 @@ def test_platform_user_without_org_gets_403_and_never_creates_org(two_orgs):
         "/api/campanas/plantillas/",
         "/api/campanas/campanas/",
         "/api/campanas/secuencias/",
+    "/api/campanas/zonas-horarias/",
         "/api/campanas/csat/",
         "/api/campanas/configuracion/",
         "/api/campanas/csat/configuracion/",
@@ -358,6 +359,7 @@ def _crear_objetos_org_a(two_orgs) -> dict:
         organizacion=org_a, nombre="Campaña A", canal=ch_a, plantilla=tpl_a
     )
     seq_a = Sequence.objects.create(organizacion=org_a, nombre="Secuencia A", canal=ch_a)
+    zona_a = ZonaHorariaRegla.objects.create(organizacion=org_a, pais="Pais A", zona_horaria="America/El_Salvador")
     social_ch_a = Channel.objects.create(
         organizacion=org_a, nombre="IG A", tipo=Channel.TipoCanal.INSTAGRAM, external_id="ig_a_1"
     )
@@ -402,6 +404,7 @@ def _crear_objetos_org_a(two_orgs) -> dict:
         "/api/campanas/plantillas/": (tpl_a.id, False, False),
         "/api/campanas/campanas/": (camp_a.id, True, True),
         "/api/campanas/secuencias/": (seq_a.id, True, True),
+        "/api/campanas/zonas-horarias/": (zona_a.id, True, True),
         "/api/social/comentarios/": (comment_a.id, False, False),
         "/api/social/reglas/": (rule_a.id, True, True),
         "/api/social/publicaciones/": (post_a.id, True, True),
@@ -443,6 +446,7 @@ OBJETIVOS = [
     "/api/campanas/plantillas/",
     "/api/campanas/campanas/",
     "/api/campanas/secuencias/",
+    "/api/campanas/zonas-horarias/",
     "/api/social/comentarios/",
     "/api/social/reglas/",
     "/api/social/publicaciones/",
