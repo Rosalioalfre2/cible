@@ -234,3 +234,32 @@ class AIReport(models.Model):
         verbose_name_plural = "Reportes de IA"
         unique_together = [("canal", "desde", "hasta")]
         ordering = ["-hasta", "-creado_en", "-id"]
+
+
+class ConversationSummary(models.Model):
+    """Resumen de IA de una conversación, generado bajo demanda y visible en el contacto."""
+
+    organizacion = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="resumenes_conversacion"
+    )
+    conversacion = models.ForeignKey(
+        "inbox.Conversation", on_delete=models.CASCADE, related_name="resumenes_ia"
+    )
+    contacto = models.ForeignKey(
+        "contacts.Contact", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="resumenes_ia",
+    )
+    texto = models.TextField()
+    es_mock = models.BooleanField(default=False)
+    costo_usd = models.DecimalField(max_digits=12, decimal_places=6, default=Decimal("0"))
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    objects = OrgScopedManager()
+
+    class Meta:
+        verbose_name = "Resumen de conversación"
+        verbose_name_plural = "Resúmenes de conversación"
+        ordering = ["-creado_en", "-id"]

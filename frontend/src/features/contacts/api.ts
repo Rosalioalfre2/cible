@@ -10,6 +10,8 @@ import {
   type ContactImportResult,
   type ContactRequest,
   type ContactTag,
+  type ContactTimelineEvent,
+  type DuplicateGroup,
   type ContactTagRequest,
   type CustomFieldDefinition,
   type CustomFieldDefinitionRequest,
@@ -444,4 +446,26 @@ export async function downloadHabeasRequestExport(id: number, formato: "json" | 
     `/api/contacts/solicitudes-habeas-data/${id}/descargar/?formato=${formato}`,
     `habeas_data_solicitud_${id}.${formato}`,
   );
+}
+
+export async function getDuplicateGroups(): Promise<DuplicateGroup[]> {
+  const { data, error } = await apiClient.GET("/api/contacts/contactos/duplicados/");
+  if (error || !data) throw error;
+  return data;
+}
+
+export async function mergeContacts(principal: number, duplicados: number[]): Promise<Contact> {
+  const { data, error } = await apiClient.POST("/api/contacts/contactos/fusionar/", {
+    body: { principal, duplicados },
+  });
+  if (error || !data) throw error;
+  return data;
+}
+
+export async function getContactTimeline(id: number): Promise<ContactTimelineEvent[]> {
+  const { data, error } = await apiClient.GET("/api/contacts/contactos/{id}/linea-tiempo/", {
+    params: { path: { id } },
+  });
+  if (error || !data) throw error;
+  return data;
 }

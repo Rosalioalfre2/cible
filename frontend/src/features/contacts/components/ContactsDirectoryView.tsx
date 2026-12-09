@@ -38,6 +38,7 @@ import {
   Edit2,
   Eye,
   FileLock2,
+  GitMerge,
   Plus,
   Search,
   ShieldCheck,
@@ -74,6 +75,7 @@ export function ContactsDirectoryView() {
   const canDelete = hasPermission(PERMISOS.contactos.contacto.eliminar);
   const canExport = hasPermission(PERMISOS.contactos.contacto.exportar);
   const canViewHabeasReq = hasPermission(PERMISOS.contactos.habeasData.ver);
+  const canMerge = hasPermission(PERMISOS.contactos.contacto.fusionar);
 
   const [sectionTab, setSectionTab] = useState(0);
   const [filters, setFilters] = useState<ContactFilters>({
@@ -170,6 +172,11 @@ export function ContactsDirectoryView() {
 
         {sectionTab === 0 && (
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {canMerge && (
+              <Button component={Link} href="/contactos/duplicados" variant="outlined" size="small" startIcon={<GitMerge size={15} />}>
+                Duplicados
+              </Button>
+            )}
             {canViewHabeasReq && (
               <Button
                 component={Link}

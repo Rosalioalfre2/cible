@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ContactSummariesTab, ContactTimelineTab } from "./ContactTimelineTabs";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -379,9 +380,13 @@ export function Contact360View({ contactId }: { contactId: number }) {
           <Tab label={`Casos y Actividades (${casos.length})`} />
           <Tab label={`Habeas Data (${hdHistory.length + hdRequests.length})`} />
           <Tab label={`Historial de Cambios (${cambios.length})`} />
+          <Tab label="Línea de tiempo" />
+          <Tab label={`Resúmenes de IA (${(data.resumenes_ia ?? []).length})`} />
         </Tabs>
 
         <CardContent>
+          {tab === 4 && <ContactTimelineTab contactId={contactId} />}
+          {tab === 5 && <ContactSummariesTab resumenes={data.resumenes_ia ?? []} />}
           {tab === 0 && (
             <Grid container spacing={3}>
               <Grid size={{ xs: 12, md: 6 }}>

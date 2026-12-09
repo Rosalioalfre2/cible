@@ -22,6 +22,13 @@ export interface Consumo {
   diario: { gasto_usd: string; tope_usd: string | null; porcentaje: number | null };
   mensual: { gasto_usd: string; tope_usd: string | null; porcentaje: number | null };
 }
+export interface ConsumoFuncion {
+  funcion: string;
+  llamadas: number;
+  errores: number;
+  tokens: number;
+  costo_usd: string;
+}
 export interface Funciones {
   funciones: { clave: string; nombre: string }[];
   tipos_proveedor: { clave: string; nombre: string }[];
@@ -76,8 +83,10 @@ export const useConsumo = () =>
   useQuery({
     queryKey: [...K, "consumo"],
     queryFn: async () => {
-      const d = (await unwrap(apiClient.GET("/api/ia/consumo/"))) as unknown as { proveedores: Consumo[] };
-      return d.proveedores;
+      return (await unwrap(apiClient.GET("/api/ia/consumo/"))) as unknown as {
+        proveedores: Consumo[];
+        por_funcion: ConsumoFuncion[];
+      };
     },
   });
 
