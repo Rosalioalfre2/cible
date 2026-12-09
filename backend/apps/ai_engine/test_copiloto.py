@@ -7,8 +7,8 @@ from apps.contacts.models import Contact
 from apps.core.models import Organization, Role, User
 from apps.inbox.models import Conversation, Message
 
-from .models import AIProviderConfig, AITaskRoute, ConversationSummary, KnowledgeDocument
 from . import services
+from .models import AIProviderConfig, AITaskRoute, ConversationSummary, KnowledgeDocument
 
 
 @pytest.fixture

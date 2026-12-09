@@ -9,7 +9,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.channels.models import Channel
-from apps.inbox.models import Conversation
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.permissions import HasPermissionCode, require_permission
 from apps.core.viewsets import (
@@ -18,6 +17,7 @@ from apps.core.viewsets import (
     OrgScopedModelViewSet,
     OrgScopedReadOnlyModelViewSet,
 )
+from apps.inbox.models import Conversation
 
 from . import copiloto, reports, services
 from .adapters import AIError
@@ -37,8 +37,8 @@ from .serializers import (
     AITaskRouteSerializer,
     AIUsageLogSerializer,
     ArchivoIASerializer,
-    ConversationSummarySerializer,
     BuscarConocimientoSerializer,
+    ConversationSummarySerializer,
     GenerarReporteSerializer,
     KnowledgeDocumentSerializer,
     SimuladorEntradaSerializer,

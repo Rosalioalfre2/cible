@@ -7,9 +7,9 @@ from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 from apps.contacts.duplicados import detectar_duplicados, fusionar_contactos, linea_de_tiempo
@@ -31,14 +31,14 @@ from apps.contacts.models import (
 from apps.contacts.serializers import (
     AlliedOrganizationSerializer,
     Contact360Serializer,
-    ContactMergeSerializer,
-    ContactTimelineEventSerializer,
-    DuplicateGroupSerializer,
     ContactImportResultSerializer,
     ContactImportSerializer,
+    ContactMergeSerializer,
     ContactSerializer,
     ContactTagSerializer,
+    ContactTimelineEventSerializer,
     CustomFieldDefinitionSerializer,
+    DuplicateGroupSerializer,
     HabeasDataRecordSerializer,
     HabeasDataRequestDecisionSerializer,
     HabeasDataRequestExecuteSerializer,
