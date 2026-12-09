@@ -301,6 +301,36 @@ def compute_sla_status(conversation: Conversation, now: datetime | None = None) 
     }
 
 
+def marcar_sla_vencidos(now: datetime | None = None) -> int:
+    """Marca conversaciones con primera respuesta vencida y avisa por SSE (una sola vez)."""
+    current = now or timezone.now()
+    vencidas = list(
+        Conversation.objects.unscoped()
+        .filter(
+            sla_incumplido=False,
+            primera_respuesta_en__isnull=True,
+            sla_primera_respuesta_vence_en__lt=current,
+            estado__in=[Conversation.Estado.ABIERTA, Conversation.Estado.PENDIENTE],
+            organizacion__estado=Organization.Estado.ACTIVA,
+        )
+    )
+    for conv in vencidas:
+        conv.sla_incumplido = True
+        conv.save(update_fields=["sla_incumplido", "actualizado_en"])
+        publish_inbox_event(
+            conv.organizacion_id,
+            "conversation.sla_breached",
+            {
+                "conversacion_id": conv.id,
+                "contacto_nombre": conv.contacto_nombre,
+                "asignado_a_id": conv.asignado_a_id,
+                "departamento_id": conv.departamento_id,
+                "vencio_en": conv.sla_primera_respuesta_vence_en.isoformat(),
+            },
+        )
+    return len(vencidas)
+
+
 # ---------------------------------------------------------------------------
 # ACD Engine (Automatic Assignment)
 # ---------------------------------------------------------------------------

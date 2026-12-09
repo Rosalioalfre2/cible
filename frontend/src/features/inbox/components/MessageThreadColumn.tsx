@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   Alert,
+  Autocomplete,
   Avatar,
   Box,
   Button,
@@ -51,6 +52,7 @@ import { formatDateTime, formatDayLabel, formatTime } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
 import {
   reopenConversation,
+  fetchApprovedTemplates,
   renderQuickReply,
   resolveConversation,
   resumeConversationBot,
@@ -223,6 +225,12 @@ export function MessageThreadColumn({
     () => parseSlaEstado(conversation?.sla_estado),
     [conversation?.sla_estado],
   );
+
+  const approvedTemplates = useQuery({
+    queryKey: ["inbox", "plantillas-aprobadas", conversation?.canal],
+    queryFn: () => fetchApprovedTemplates(conversation!.canal),
+    enabled: Boolean(conversation) && ventana.aplica_ventana,
+  });
 
   const liveSecondsLeft = computeLiveWindowRemaining(ventana, nowMs);
   const windowExpired = ventana.aplica_ventana && (!ventana.abierta || liveSecondsLeft <= 0);
@@ -850,13 +858,35 @@ export function MessageThreadColumn({
                 name="template_name"
                 control={templateForm.control}
                 render={({ field }) => (
-                  <TextField
-                    {...field}
+                  <Autocomplete
+                    freeSolo
                     size="small"
-                    label="Nombre de plantilla (template_name)"
-                    placeholder="ej. seguimiento_solicitud"
-                    error={Boolean(templateForm.formState.errors.template_name)}
-                    helperText={templateForm.formState.errors.template_name?.message}
+                    loading={approvedTemplates.isLoading}
+                    options={approvedTemplates.data ?? []}
+                    getOptionLabel={(o) => (typeof o === "string" ? o : `${o.nombre} (${o.idioma})`)}
+                    inputValue={field.value}
+                    onInputChange={(_, v) => field.onChange(v)}
+                    onChange={(_, v) => {
+                      if (v && typeof v !== "string") {
+                        field.onChange(v.nombre);
+                        templateForm.setValue("language_code", v.idioma);
+                        if (!templateForm.getValues("contenido")) templateForm.setValue("contenido", v.cuerpo);
+                      }
+                    }}
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label="Plantilla aprobada"
+                        placeholder="Elige una plantilla aprobada por Meta"
+                        error={Boolean(templateForm.formState.errors.template_name)}
+                        helperText={
+                          templateForm.formState.errors.template_name?.message ??
+                          (approvedTemplates.isError
+                            ? "No se pudo cargar el catálogo de plantillas; escribe el nombre exacto."
+                            : undefined)
+                        }
+                      />
+                    )}
                   />
                 )}
               />

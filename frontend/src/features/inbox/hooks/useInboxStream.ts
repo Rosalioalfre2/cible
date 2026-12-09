@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { API_BASE_URL } from "@/lib/api";
 import { useAuthStore } from "@/store/useAuthStore";
-import { notifyInfo } from "@/utils/notify";
+import { notifyInfo, notifyWarning } from "@/utils/notify";
 import type { InboxSseEnvelope, SseConnectionStatus } from "../types";
 
 const SSE_EVENTS = [
@@ -18,6 +18,7 @@ const SSE_EVENTS = [
   "conversation.resolved",
   "conversation.reopened",
   "note.created",
+  "conversation.sla_breached",
 ] as const;
 
 interface UseInboxStreamOptions {
@@ -83,6 +84,11 @@ export function useInboxStream({ enabled, selectedConversationId }: UseInboxStre
           const preview = (envelope.data.contenido || "").slice(0, 70);
           notifyInfo(`Nuevo mensaje en conversación #${convId}${preview ? `: "${preview}"` : ""}`);
         }
+      }
+
+      if (eventName === "conversation.sla_breached") {
+        const quien = envelope?.data?.contacto_nombre || `#${convId ?? ""}`;
+        notifyWarning(`SLA de primera respuesta vencido en la conversación de ${quien}.`);
       }
 
       if (eventName === "note.created") {
