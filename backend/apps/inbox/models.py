@@ -264,6 +264,10 @@ class Message(models.Model):
     )
     es_bot = models.BooleanField(default=False)
     external_message_id = models.CharField(max_length=160, blank=True, default="", db_index=True)
+    # Copia de conversacion.canal; permite la restricción única de idempotencia de webhooks.
+    canal = models.ForeignKey(
+        Channel, on_delete=models.CASCADE, null=True, blank=True, editable=False, related_name="+"
+    )
     estado_entrega = models.CharField(
         max_length=20, choices=EstadoEntrega.choices, default=EstadoEntrega.RECIBIDO
     )
@@ -281,6 +285,21 @@ class Message(models.Model):
             models.Index(fields=["conversacion", "creado_en"]),
             models.Index(fields=["organizacion", "external_message_id"]),
         ]
+        constraints = [
+            # Un reintento del proveedor no puede duplicar el mismo mensaje entrante en un canal.
+            models.UniqueConstraint(
+                fields=["canal", "external_message_id"],
+                condition=models.Q(direccion="entrante") & ~models.Q(external_message_id=""),
+                name="uniq_msg_entrante_canal_extid",
+            ),
+        ]
+
+    def save(self, *args, **kwargs):
+        if self.canal_id is None and self.conversacion_id:
+            self.canal_id = self.conversacion.canal_id
+            if (uf := kwargs.get("update_fields")) is not None:
+                kwargs["update_fields"] = {*uf, "canal"}
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"Msg #{self.id} [{self.direccion}] Conv #{self.conversacion_id}"

@@ -302,7 +302,8 @@ def test_migracion_datos_organizaciones_dominios_y_reversion():
     finally:
         executor = MigrationExecutor(connection)
         executor.loader.build_graph()
-        # Restaura la última migración de core (no solo la 0004): otras pruebas dependen del esquema final.
-        executor.migrate([n for n in executor.loader.graph.leaf_nodes() if n[0] == "core"])
+        # Restaura el esquema final de todas las apps: revertir core desaplica las migraciones
+        # de otras apps que dependen de él (p. ej. inbox.0004) y otras pruebas necesitan sus columnas.
+        executor.migrate(executor.loader.graph.leaf_nodes())
         User.objects.filter(email__in=["super@plataforma.org", "legacy@org.org"]).delete()
         Organization.objects.filter(slug__in=["mi-organizacion", "mi-organizacion-2"]).delete()

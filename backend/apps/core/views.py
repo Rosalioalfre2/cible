@@ -6,8 +6,10 @@ import qrcode
 from django.conf import settings
 from django.db import connection
 from django.db.models import Count, Q
+from django.http import FileResponse
 from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -21,6 +23,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.authentication import emitir_refresh_token
+from apps.core.exportacion import exportar_organizacion_zip
 from apps.core.google_auth import (
     GoogleAuthError,
     consume_oauth_state,
@@ -32,6 +35,7 @@ from apps.core.google_auth import (
     is_google_oauth_enabled,
     record_2fa_challenge_failure,
 )
+from apps.core.health import estado_ia, estado_worker
 from apps.core.models import (
     Department,
     Organization,
@@ -103,12 +107,17 @@ class HealthView(APIView):
                 cursor.execute("SELECT 1")
         except Exception:
             db_status = "error"
+        worker = estado_worker() if db_status == "ok" else {"estado": "no_disponible"}
+        ia = estado_ia() if db_status == "ok" else {"estado": "no_disponible"}
+        sano = db_status == "ok" and worker["estado"] != "error"
         return Response(
             {
-                "status": "ok" if db_status == "ok" else "degraded",
+                "status": "ok" if sano else "degraded",
                 "app_env": settings.APP_ENV,
                 "outbound_mode": settings.OUTBOUND_MODE,
                 "database": db_status,
+                "worker": worker,
+                "ia": ia,
             }
         )
 
@@ -147,6 +156,24 @@ class PublicBrandingView(APIView):
             raise NotFound("No existe una organización para este dominio.")
         serializer = PublicBrandingSerializer(org, context={"request": request})
         return Response(serializer.data)
+
+
+class OrganizationExportView(OrgScopedAPIView):
+    """Descarga un ZIP de CSV con contactos, conversaciones y mensajes de la organización."""
+
+    permission_classes = [
+        IsAuthenticated,
+        HasActiveOrganization,
+        require_permission("core:organizacion:exportar"),
+    ]
+
+    @extend_schema(responses={(200, "application/zip"): OpenApiTypes.BINARY}, tags=["Marca"])
+    def get(self, request):
+        org = request.user.organizacion
+        archivo = exportar_organizacion_zip(org)
+        registrar_evento_seguridad(request, evento="ORG_EXPORT", organizacion=org)
+        nombre = f"{org.slug}-{timezone.localdate():%Y%m%d}.zip"
+        return FileResponse(archivo, as_attachment=True, filename=nombre, content_type="application/zip")
 
 
 class OrganizationConfigView(OrgScopedAPIView):
