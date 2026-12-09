@@ -1,6 +1,8 @@
 from rest_framework import serializers
 
 from apps.campaigns.models import (
+    TEXTO_CSAT,
+    TEXTO_NPS,
     Campaign,
     CampaignSettings,
     CsatResponse,
@@ -8,6 +10,8 @@ from apps.campaigns.models import (
     Sequence,
     SequenceStep,
     Template,
+    TipoEncuesta,
+    ZonaHorariaRegla,
 )
 
 
@@ -30,8 +34,8 @@ class CampaignSerializer(serializers.ModelSerializer):
     class Meta:
         model = Campaign
         fields = [
-            "id", "nombre", "canal", "plantilla", "mensaje", "etiquetas", "estado",
-            "programada_en", "iniciada_en", "finalizada_en", "creado_en", "resumen",
+            "id", "nombre", "canal", "plantilla", "mensaje", "etiquetas", "etiquetas_excluir",
+            "plantilla_b", "porcentaje_b", "hora_envio_local", "estado", "programada_en", "iniciada_en", "finalizada_en", "creado_en", "resumen",
         ]
         read_only_fields = ["estado", "iniciada_en", "finalizada_en", "creado_en"]
 
@@ -51,9 +55,93 @@ class CampaignSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"plantilla": "Plantilla inválida."})
         if not plantilla and not mensaje:
             raise serializers.ValidationError("Indica una plantilla o un mensaje.")
-        if any(t.organizacion_id != org.id for t in attrs.get("etiquetas", [])):
-            raise serializers.ValidationError({"etiquetas": "Etiqueta inválida."})
+        for campo in ("etiquetas", "etiquetas_excluir"):
+            if any(t.organizacion_id != org.id for t in attrs.get(campo, [])):
+                raise serializers.ValidationError({campo: "Etiqueta inválida."})
+        if {t.id for t in attrs.get("etiquetas", [])} & {t.id for t in attrs.get("etiquetas_excluir", [])}:
+            raise serializers.ValidationError(
+                {"etiquetas_excluir": "Una etiqueta no puede incluirse y excluirse a la vez."}
+            )
+        plantilla_b = attrs.get("plantilla_b") or getattr(self.instance, "plantilla_b", None)
+        if plantilla_b:
+            if plantilla_b.organizacion_id != org.id:
+                raise serializers.ValidationError({"plantilla_b": "Plantilla inválida."})
+            if not plantilla:
+                raise serializers.ValidationError({"plantilla_b": "El A/B requiere la plantilla A."})
+        if not 0 <= attrs.get("porcentaje_b", 50) <= 100:
+            raise serializers.ValidationError({"porcentaje_b": "Debe estar entre 0 y 100."})
         return attrs
+
+
+class AudienciaEntradaSerializer(serializers.Serializer):
+    etiquetas = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
+    etiquetas_excluir = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
+
+
+class AudienciaSerializer(serializers.Serializer):
+    total = serializers.IntegerField()
+    enviables = serializers.IntegerField()
+    omitidos = serializers.IntegerField()
+
+
+class MetricasGrupoSerializer(serializers.Serializer):
+    enviados = serializers.IntegerField()
+    entregados = serializers.IntegerField()
+    leidos = serializers.IntegerField()
+    fallidos = serializers.IntegerField()
+    respondidos = serializers.IntegerField()
+
+
+class MetricasCampanaSerializer(serializers.Serializer):
+    total = MetricasGrupoSerializer()
+    por_variante = serializers.DictField(child=MetricasGrupoSerializer())
+
+
+class ZonaHorariaReglaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ZonaHorariaRegla
+        fields = ["id", "pais", "zona_horaria"]
+
+    def validate_zona_horaria(self, v):
+        from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+        try:
+            ZoneInfo(v)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise serializers.ValidationError("Zona horaria no válida (ej. America/Mexico_City).") from None
+        return v
+
+    def validate_pais(self, v):
+        v = v.strip()
+        org = self.context["request"].user.organizacion
+        dup = ZonaHorariaRegla.objects.filter(organizacion=org, pais__iexact=v)
+        if self.instance:
+            dup = dup.exclude(pk=self.instance.pk)
+        if dup.exists():
+            raise serializers.ValidationError("Ya existe una regla para este país.")
+        return v
+
+
+class TendenciaPuntoSerializer(serializers.Serializer):
+    respuestas = serializers.IntegerField()
+    valor = serializers.FloatField(allow_null=True)
+
+
+class TendenciaPeriodoSerializer(TendenciaPuntoSerializer):
+    periodo = serializers.DateField()
+
+
+class TendenciaAsesorSerializer(TendenciaPuntoSerializer):
+    asesor = serializers.CharField(allow_null=True)
+    serie = TendenciaPeriodoSerializer(many=True)
+
+
+class TendenciaEncuestasSerializer(serializers.Serializer):
+    tipo = serializers.ChoiceField(choices=TipoEncuesta.choices)
+    agrupar = serializers.CharField()
+    general = TendenciaPuntoSerializer()
+    por_periodo = TendenciaPeriodoSerializer(many=True)
+    por_asesor = TendenciaAsesorSerializer(many=True)
 
 
 class SequenceStepSerializer(serializers.ModelSerializer):
@@ -159,7 +247,7 @@ class ReporteCsatSerializer(serializers.Serializer):
 class CsatSettingsSerializer(serializers.ModelSerializer):
     class Meta:
         model = CsatSettings
-        fields = ["activa", "texto", "plantilla", "horas_vigencia"]
+        fields = ["activa", "tipo", "texto", "plantilla", "horas_vigencia"]
 
     def validate_plantilla(self, p):
         if p and p.organizacion_id != self.context["request"].user.organizacion_id:
@@ -172,6 +260,10 @@ class CsatSettingsSerializer(serializers.ModelSerializer):
         return v
 
     def validate(self, data):
+        # Al cambiar el tipo sin tocar el texto predeterminado, se usa el predeterminado del nuevo tipo.
+        if self.instance and "tipo" in data and "texto" not in data and data["tipo"] != self.instance.tipo:
+            if self.instance.texto in (TEXTO_CSAT, TEXTO_NPS):
+                data["texto"] = TEXTO_NPS if data["tipo"] == TipoEncuesta.NPS else TEXTO_CSAT
         if data.get("activa") and not (data.get("texto", self.instance and self.instance.texto) or "").strip():
             raise serializers.ValidationError({"texto": "El texto de la encuesta es obligatorio."})
         return data

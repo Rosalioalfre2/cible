@@ -815,7 +815,12 @@ def process_delivery_status(channel: Channel, status_event: NormalizedStatusEven
         external_message_id=status_event.external_message_id,
     ).select_related("conversacion").first()
     if not msg:
-        return False
+        # Puede ser un envío de campaña (no vive en una conversación).
+        from apps.campaigns.services import registrar_estado_entrega
+
+        return registrar_estado_entrega(
+            channel.organizacion, status_event.external_message_id, status_event.status
+        )
 
     msg.estado_entrega = status_event.status
     if status_event.error_detail:

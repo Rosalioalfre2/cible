@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Box, Button, Chip, IconButton, LinearProgress, Skeleton, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
-import { CalendarClock, Pause, Play, Plus, X } from "lucide-react";
+import { BarChart3, CalendarClock, Pause, Play, Plus, X } from "lucide-react";
 import { useAuthStore } from "@/store/useAuthStore";
 import { formatDateTime } from "@/utils/format";
 import { PERMISOS } from "@/utils/permisos";
 import { type AccionCampana, type Campana, useAccionCampana, useCampanas, useCanales } from "./api";
 import { CampanaDialog } from "./CampanaDialog";
+import { MetricasCampanaDialog } from "./MetricasCampanaDialog";
 import { ESTADO_CAMPANA, resumenDe } from "./estado";
 
 export function CampanasTab() {
@@ -16,6 +17,7 @@ export function CampanasTab() {
   const accion = useAccionCampana();
   const puede = useAuthStore((s) => s.hasPermission)(PERMISOS.campanas.campana.gestionar);
   const [abierto, setAbierto] = useState(false);
+  const [metricas, setMetricas] = useState<Campana | null>(null);
   const canal = (id: number) => canales.data?.find((c) => c.id === id)?.nombre ?? `#${id}`;
 
   const btn = (c: Campana, a: AccionCampana, titulo: string, icono: React.ReactNode, estados: Campana["estado"][]) =>
@@ -47,6 +49,7 @@ export function CampanasTab() {
                   </TableCell>
                   <TableCell>{formatDateTime(c.programada_en)}</TableCell>
                   <TableCell align="right">
+                    <Tooltip title="Métricas"><IconButton size="small" aria-label="Métricas" onClick={() => setMetricas(c)}><BarChart3 size={16} /></IconButton></Tooltip>
                     {puede && <>
                       {btn(c, "programar", "Programar", <CalendarClock size={16} />, ["borrador"])}
                       {btn(c, "lanzar", c.estado === "pausada" ? "Reanudar" : "Lanzar ahora", <Play size={16} />, ["borrador", "programada", "pausada"])}
@@ -61,6 +64,7 @@ export function CampanasTab() {
         </Table>
       )}
       <CampanaDialog open={abierto} onClose={() => setAbierto(false)} />
+      <MetricasCampanaDialog campana={metricas} onClose={() => setMetricas(null)} />
     </Box>
   );
 }

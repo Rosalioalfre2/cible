@@ -5,10 +5,11 @@ import { Box, Tab, Tabs, Typography } from "@mui/material";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
 import { CampanasTab } from "@/features/campanas/CampanasTab";
 import { PlantillasTab } from "@/features/campanas/PlantillasTab";
+import { ZonasTab } from "@/features/campanas/ZonasTab";
 import { SecuenciasTab } from "@/features/campanas/SecuenciasTab";
 import { PERMISOS } from "@/utils/permisos";
 
-const TABS = [["Campañas", CampanasTab], ["Plantillas Meta", PlantillasTab], ["Secuencias Drip", SecuenciasTab]] as const;
+const TABS = [["Campañas", CampanasTab], ["Plantillas Meta", PlantillasTab], ["Secuencias Drip", SecuenciasTab], ["Zonas horarias", ZonasTab]] as const;
 
 export default function CampanasPage() {
   const [tab, setTab] = useState(0);

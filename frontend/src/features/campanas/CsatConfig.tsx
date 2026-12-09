@@ -10,7 +10,7 @@ import { notifyError, notifySuccess } from "@/utils/notify";
 import { PERMISOS } from "@/utils/permisos";
 import { usePlantillas } from "./api";
 
-type Cfg = components["schemas"]["CsatSettings"];
+type Cfg = components["schemas"]["CsatSettings"] & { tipo?: "csat" | "nps" };
 const KEY = ["campanas", "csat-config"];
 
 export function CsatConfig() {
@@ -46,7 +46,11 @@ export function CsatConfig() {
         control={<Switch checked={form.activa} disabled={!puede} onChange={(e) => set({ activa: e.target.checked })} />}
         label="Enviar encuesta al cerrar una conversación"
       />
-      <TextField label="Texto de la pregunta (1 a 5)" multiline minRows={3} value={form.texto} disabled={!puede} onChange={(e) => set({ texto: e.target.value })} />
+      <TextField select label="Tipo de encuesta" value={form.tipo ?? "csat"} disabled={!puede} onChange={(e) => set({ tipo: e.target.value as "csat" | "nps" })}>
+        <MenuItem value="csat">CSAT (calificación de 1 a 5)</MenuItem>
+        <MenuItem value="nps">NPS (recomendación de 0 a 10)</MenuItem>
+      </TextField>
+      <TextField label={`Texto de la pregunta (${form.tipo === "nps" ? "0 a 10" : "1 a 5"})`} multiline minRows={3} value={form.texto} disabled={!puede} onChange={(e) => set({ texto: e.target.value })} />
       <TextField select label="Plantilla de WhatsApp (opcional, fuera de la ventana de 24 h)" value={form.plantilla ?? ""} disabled={!puede}
         onChange={(e) => set({ plantilla: e.target.value === "" ? null : Number(e.target.value) })}>
         <MenuItem value="">Sin plantilla (texto libre)</MenuItem>
@@ -54,7 +58,11 @@ export function CsatConfig() {
       </TextField>
       <TextField type="number" label="Vigencia de la encuesta (horas)" value={form.horas_vigencia} disabled={!puede}
         onChange={(e) => set({ horas_vigencia: Number(e.target.value) })} slotProps={{ htmlInput: { min: 1, max: 720 } }} />
-      {puede && <Button variant="contained" sx={{ alignSelf: "flex-start" }} disabled={guardar.isPending} onClick={() => guardar.mutate(form)}>Guardar</Button>}
+      {puede && <Button variant="contained" sx={{ alignSelf: "flex-start" }} disabled={guardar.isPending} onClick={() => {
+        // Al cambiar de tipo sin editar el texto, el servidor pone el texto predeterminado del nuevo tipo.
+        const { texto, ...resto } = form;
+        guardar.mutate(cambios.tipo && cambios.texto === undefined ? (resto as Cfg) : form);
+      }}>Guardar</Button>}
     </Stack>
   );
 }

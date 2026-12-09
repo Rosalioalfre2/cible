@@ -73,6 +73,16 @@ class Campaign(models.Model):
     )
     mensaje = models.TextField(blank=True, default="")
     etiquetas = models.ManyToManyField(ContactTag, blank=True, related_name="campanas")
+    etiquetas_excluir = models.ManyToManyField(
+        ContactTag, blank=True, related_name="campanas_excluidas"
+    )
+    # A/B: variante B con su plantilla; porcentaje_b del público la recibe (determinista por contacto).
+    plantilla_b = models.ForeignKey(
+        Template, on_delete=models.PROTECT, null=True, blank=True, related_name="campanas_b"
+    )
+    porcentaje_b = models.PositiveSmallIntegerField(default=50)
+    # Si se define, cada contacto recibe a esta hora local (su zona o la de la organización).
+    hora_envio_local = models.TimeField(null=True, blank=True)
     estado = models.CharField(
         max_length=16, choices=Estado.choices, default=Estado.BORRADOR, db_index=True
     )
@@ -105,12 +115,32 @@ class CampaignRecipient(models.Model):
     proximo_intento_en = models.DateTimeField(null=True, blank=True)
     enviado_en = models.DateTimeField(null=True, blank=True)
     error = models.CharField(max_length=300, blank=True, default="")
+    variante = models.CharField(max_length=1, default="A")
+    external_message_id = models.CharField(max_length=160, blank=True, default="", db_index=True)
+    # Último estado de entrega reportado por el webhook: entregado | leido | fallido.
+    entrega = models.CharField(max_length=12, blank=True, default="")
 
     objects = OrgScopedManager(org_field="campana__organizacion_id")
 
     class Meta:
         unique_together = [("campana", "contacto")]
         ordering = ["id"]
+
+
+class ZonaHorariaRegla(models.Model):
+    """Regla país → zona horaria IANA para programar envíos a la hora local del contacto."""
+
+    organizacion = models.ForeignKey(
+        Organization, on_delete=models.CASCADE, related_name="reglas_zona_horaria"
+    )
+    pais = models.CharField(max_length=100)
+    zona_horaria = models.CharField(max_length=64)
+
+    objects = OrgScopedManager()
+
+    class Meta:
+        unique_together = [("organizacion", "pais")]
+        ordering = ["pais"]
 
 
 class Sequence(models.Model):
@@ -162,18 +192,28 @@ class SequenceEnrollment(models.Model):
         unique_together = [("secuencia", "contacto")]
 
 
+class TipoEncuesta(models.TextChoices):
+    CSAT = "csat", "CSAT (1–5)"
+    NPS = "nps", "NPS (0–10)"
+
+
 class CsatResponse(models.Model):
-    """Encuesta de satisfacción (1–5) asociada a una conversación del inbox."""
+    """Respuesta de encuesta (CSAT 1–5 o NPS 0–10) asociada a una conversación del inbox."""
 
     organizacion = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="csat")
     conversacion = models.OneToOneField(
         Conversation, on_delete=models.CASCADE, related_name="csat"
     )
+    tipo = models.CharField(max_length=4, choices=TipoEncuesta.choices, default=TipoEncuesta.CSAT)
     puntaje = models.PositiveSmallIntegerField()
     comentario = models.CharField(max_length=500, blank=True, default="")
     creado_en = models.DateTimeField(auto_now_add=True, db_index=True)
 
     objects = OrgScopedManager()
+
+
+TEXTO_CSAT = "¿Cómo calificas la atención recibida? Responde con un número del 1 (muy mala) al 5 (excelente)."
+TEXTO_NPS = "¿Qué tan probable es que nos recomiendes? Responde con un número del 0 (nada probable) al 10 (muy probable)."
 
 
 class CsatSettings(models.Model):
@@ -183,9 +223,8 @@ class CsatSettings(models.Model):
         Organization, on_delete=models.CASCADE, related_name="config_csat"
     )
     activa = models.BooleanField(default=False)
-    texto = models.TextField(
-        default="¿Cómo calificas la atención recibida? Responde con un número del 1 (muy mala) al 5 (excelente)."
-    )
+    tipo = models.CharField(max_length=4, choices=TipoEncuesta.choices, default=TipoEncuesta.CSAT)
+    texto = models.TextField(default=TEXTO_CSAT)
     # Para WhatsApp fuera de la ventana de 24 h se usa una plantilla aprobada.
     plantilla = models.ForeignKey(
         Template, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
@@ -211,6 +250,7 @@ class CsatSurvey(models.Model):
     conversacion = models.OneToOneField(
         Conversation, on_delete=models.CASCADE, related_name="csat_encuesta"
     )
+    tipo = models.CharField(max_length=4, choices=TipoEncuesta.choices, default=TipoEncuesta.CSAT)
     estado = models.CharField(max_length=12, choices=Estado.choices, default=Estado.ENVIADA)
     enviada_en = models.DateTimeField(auto_now_add=True)
     vence_en = models.DateTimeField()
