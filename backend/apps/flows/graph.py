@@ -18,7 +18,10 @@ VALIDACIONES = ["texto", "email", "telefono", "numero"]
 
 
 def catalogo() -> dict:
-    return {"nodos": [{"tipo": t, **v} for t, v in TIPOS_NODO.items()],
+    from .models import FlowRun
+
+    return {"estados_ejecucion": [{"valor": v, "etiqueta": e} for v, e in FlowRun.Estado.choices],
+            "nodos": [{"tipo": t, **v} for t, v in TIPOS_NODO.items()],
             "triggers": TIPOS_TRIGGER, "operadores": OPERADORES, "validaciones_captura": VALIDACIONES}
 
 

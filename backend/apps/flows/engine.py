@@ -27,13 +27,13 @@ class RegistroIO:
         self.eventos: list[dict] = []
 
     def enviar(self, run, texto, opciones=None):
-        self.eventos.append({"evento": "mensaje", "texto": texto, "opciones": opciones or []})
+        self.eventos.append({"evento": "mensaje", "nodo": run.nodo_actual, "texto": texto, "opciones": opciones or []})
 
     def etiquetar(self, run, etiqueta):
-        self.eventos.append({"evento": "etiqueta", "etiqueta": etiqueta})
+        self.eventos.append({"evento": "etiqueta", "nodo": run.nodo_actual, "etiqueta": etiqueta})
 
     def derivar(self, run, area_id, mensaje=""):
-        self.eventos.append({"evento": "derivar", "area_id": area_id, "mensaje": mensaje})
+        self.eventos.append({"evento": "derivar", "nodo": run.nodo_actual, "area_id": area_id, "mensaje": mensaje})
 
 
 class RealIO(RegistroIO):
@@ -158,10 +158,11 @@ class _Motor:
         return None
 
     def log(self, nodo, detalle=""):
-        self.run.historial.append(
-            {"nodo": nodo["id"], "tipo": nodo["type"], "detalle": detalle,
-             "en": timezone.now().isoformat()}
-        )
+        entrada = {"nodo": nodo["id"], "tipo": nodo["type"], "detalle": detalle,
+                   "en": timezone.now().isoformat()}
+        if not getattr(self.run, "_persist", True):  # simulación: variables al entrar al nodo
+            entrada["variables"] = {k: v for k, v in self.run.contexto.items() if not k.startswith("_")}
+        self.run.historial.append(entrada)
 
     def terminar(self, estado, nodo=None):
         self.run.estado, self.run.esperando, self.run.reanudar_en = estado, "", None
@@ -187,10 +188,10 @@ class _Motor:
         for _ in range(MAX_PASOS):
             if not destino:
                 return self.terminar(FlowRun.Estado.COMPLETADO)
+            run.nodo_actual = destino
             nodo = self.nodos.get(destino)
             if not nodo:
                 raise ValueError(f"Nodo inexistente: {destino}")
-            run.nodo_actual = nodo["id"]
             destino = self._ejecutar(nodo)
             if run.estado in (FlowRun.Estado.ESPERANDO, FlowRun.Estado.DERIVADO):
                 return
@@ -278,9 +279,11 @@ def ejecutar_run(run: FlowRun, io=None, entrada: str | None = None) -> FlowRun:
     io = io or RealIO()
     try:
         _Motor(run, io).avanzar(entrada)
+        run.error = run.error_nodo = ""
     except Exception as exc:  # noqa: BLE001 - el error se registra en la ejecución
         logger.exception("Error en flujo %s", run.flow_id)
         run.estado, run.error, run.esperando = FlowRun.Estado.ERROR, str(exc)[:300], ""
+        run.error_nodo = run.nodo_actual
     _guardar(run)
     return run
 
@@ -316,7 +319,7 @@ def simular(version_grafo: dict, mensajes: list[str], contexto=None, flow=None) 
             break
     return {"estado": run.estado, "error": run.error, "pasos": pasos,
             "variables": {k: v for k, v in run.contexto.items() if not k.startswith("_")},
-            "recorrido": [h["nodo"] for h in run.historial]}
+            "recorrido": [h["nodo"] for h in run.historial], "traza": run.historial}
 
 
 # ---------- disparadores ----------

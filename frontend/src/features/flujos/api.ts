@@ -10,7 +10,19 @@ export { filas, unwrap };
 export type Flujo = components["schemas"]["Flow"];
 export type VersionResumen = components["schemas"]["FlowVersionResumen"];
 export type Version = components["schemas"]["FlowVersion"];
-export type Ejecucion = components["schemas"]["FlowRun"];
+// error_nodo y reintentos llegan al regenerar crm.api.ts; mientras tanto se declaran aquí.
+export type Ejecucion = components["schemas"]["FlowRun"] & { error_nodo?: string; reintentos?: number };
+export interface ConfigFlujos {
+  max_reintentos: number;
+  backoff_segundos: number;
+}
+export interface FiltrosEjecuciones {
+  flow?: number;
+  estado?: string;
+  desde?: string;
+  hasta?: string;
+  page: number;
+}
 
 export type NodoData = Record<string, unknown>;
 export type FNode = Node<NodoData>;
@@ -18,6 +30,7 @@ export type Grafo = { nodes: FNode[]; edges: Edge[] };
 
 export interface Catalogo {
   nodos: { tipo: string; nombre: string; handles: string[]; requeridos: string[] }[];
+  estados_ejecucion: { valor: string; etiqueta: string }[];
   triggers: string[];
   operadores: string[];
   validaciones_captura: string[];
@@ -29,6 +42,7 @@ export interface Validacion {
 export interface Simulacion {
   estado: string;
   error: string;
+  traza: { nodo: string; tipo: string; en: string; variables?: Record<string, unknown> }[];
   pasos: { entrada: string | null; eventos: Record<string, unknown>[]; estado: string; nodo_actual: string }[];
   variables: Record<string, unknown>;
   recorrido: string[];
@@ -69,11 +83,40 @@ export const useVersion = (id: number, numero?: number) =>
     queryFn: () => unwrap(apiClient.GET("/api/flujos/flujos/{id}/versiones/{numero}/", { params: { path: { id, numero: String(numero) } } })),
   });
 
-export const useEjecuciones = () =>
+// Endpoints nuevos: se tipan a mano hasta regenerar crm.api.ts (bun run tipos:crm).
+type Raw = {
+  GET: (url: string, init?: object) => Promise<{ data?: unknown; error?: unknown }>;
+  POST: (url: string, init?: object) => Promise<{ data?: unknown; error?: unknown }>;
+  PUT: (url: string, init?: object) => Promise<{ data?: unknown; error?: unknown }>;
+};
+const raw = apiClient as unknown as Raw;
+
+export const useEjecuciones = (f: FiltrosEjecuciones) =>
   useQuery({
-    queryKey: [...K, "ejecuciones"],
-    queryFn: async () => (await unwrap(apiClient.GET("/api/flujos/ejecuciones/", { params: { query: { page_size: 30 } } }))).results,
+    queryKey: [...K, "ejecuciones", f],
+    queryFn: () =>
+      unwrap(raw.GET("/api/flujos/ejecuciones/", { params: { query: { ...f, page_size: 20 } } })) as Promise<{
+        count: number;
+        results: Ejecucion[];
+      }>,
   });
+
+export const useEjecucion = (id: number) =>
+  useQuery({
+    queryKey: [...K, "ejecucion", id],
+    queryFn: () => unwrap(raw.GET(`/api/flujos/ejecuciones/${id}/`)) as Promise<Ejecucion>,
+  });
+
+export const reintentarEjecucion = (id: number) => unwrap(raw.POST(`/api/flujos/ejecuciones/${id}/reintentar/`));
+
+export const useConfigFlujos = () =>
+  useQuery({
+    queryKey: [...K, "config"],
+    queryFn: () => unwrap(raw.GET("/api/flujos/configuracion/")) as Promise<ConfigFlujos>,
+  });
+
+export const guardarConfigFlujos = (body: ConfigFlujos) =>
+  unwrap(raw.PUT("/api/flujos/configuracion/", { body })) as Promise<ConfigFlujos>;
 
 export const useAreas = () =>
   useQuery({

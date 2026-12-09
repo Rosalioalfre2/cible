@@ -9,6 +9,7 @@ router.register("ejecuciones", views.FlowRunViewSet, basename="flujos-ejecucione
 
 urlpatterns = [
     path("catalogo/", views.CatalogoView.as_view(), name="flujos-catalogo"),
+    path("configuracion/", views.ConfigView.as_view(), name="flujos-configuracion"),
     path("procesar-evento/", views.ProcesarEventoView.as_view(), name="flujos-procesar-evento"),
     path("", include(router.urls)),
 ]

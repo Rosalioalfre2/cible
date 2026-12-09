@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
@@ -23,12 +24,14 @@ from .models import Flow, FlowRun, FlowVersion
 from .serializers import (
     FlowRunSerializer,
     FlowSerializer,
+    FlowSettingsSerializer,
     FlowVersionResumenSerializer,
     FlowVersionSerializer,
     ProcesarEventoSerializer,
     RestaurarSerializer,
     SimularSerializer,
 )
+from .tasks import config_org, encolar
 
 VER, GESTIONAR = "flujos:flujo:ver", "flujos:flujo:gestionar"
 
@@ -160,6 +163,16 @@ class FlowViewSet(OrgScopedModelViewSet):
         s = SimularSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
+        contexto = d["contexto"]
+        if "contacto_id" in d:
+            from apps.contacts.models import Contact
+
+            c = Contact.objects.filter(pk=d["contacto_id"], organizacion_id=flow.organizacion_id).first()
+            if not c:
+                raise ValidationError({"contacto_id": "Contacto no encontrado en tu organización."})
+            contexto = {"contacto": {"nombre": c.nombre, "apellido": c.apellido, "nombre_completo":
+                                     c.nombre_completo, "correo": c.correo, "telefono": c.telefono},
+                        **contexto}
         if "grafo" in d:
             grafo = d["grafo"]
         else:
@@ -168,7 +181,7 @@ class FlowViewSet(OrgScopedModelViewSet):
             if errores:
                 raise ValidationError({"grafo": errores})
             grafo = v.grafo
-        return Response(engine.simular(grafo, d["mensajes"], d["contexto"], flow=flow))
+        return Response(engine.simular(grafo, d["mensajes"], contexto, flow=flow))
 
     @extend_schema(responses=FlowRunSerializer(many=True))
     @action(detail=True, methods=["get"])
@@ -181,16 +194,56 @@ class FlowRunViewSet(OrgScopedReadOnlyModelViewSet):
     org_model = FlowRun
     org_lookup = "flow__organizacion_id"
     serializer_class = FlowRunSerializer
-    permission_classes = [IsAuthenticated, require_permission(VER)]
+    permission_classes = [IsAuthenticated, HasPermissionCode]
+    permission_code_map = {"list": VER, "retrieve": VER, "reintentar": GESTIONAR}
 
     def get_queryset(self):
         qs = super().get_queryset().select_related("flow", "version")
         p = self.request.query_params
-        if p.get("estado"):
-            qs = qs.filter(estado=p["estado"])
-        if p.get("conversacion_id"):
-            qs = qs.filter(conversacion_id=p["conversacion_id"])
+        for campo, filtro in (("estado", "estado"), ("conversacion_id", "conversacion_id"),
+                              ("flow", "flow_id")):
+            if p.get(campo):
+                try:
+                    qs = qs.filter(**{filtro: p[campo]})
+                except (ValueError, TypeError):
+                    raise ValidationError({campo: "Valor no válido."}) from None
+        for campo, filtro in (("desde", "creado_en__date__gte"), ("hasta", "creado_en__date__lte")):
+            if p.get(campo):
+                fecha = parse_date(p[campo])
+                if not fecha:
+                    raise ValidationError({campo: "Usa el formato AAAA-MM-DD."})
+                qs = qs.filter(**{filtro: fecha})
         return qs
+
+    @extend_schema(request=None, responses=FlowRunSerializer)
+    @action(detail=True, methods=["post"])
+    def reintentar(self, request, pk=None):
+        """Reanuda una ejecución fallida desde el nodo que falló."""
+        run = self.get_object()
+        # El UPDATE condicional evita que dos clics encolen el mismo run dos veces.
+        if not FlowRun.objects.filter(pk=run.pk, estado=FlowRun.Estado.ERROR).update(
+                estado=FlowRun.Estado.EN_CURSO, reintentos=0):
+            raise ValidationError({"estado": "Solo se pueden reintentar ejecuciones con error."})
+        encolar(run.pk)
+        run.refresh_from_db()
+        return Response(self.get_serializer(run).data)
+
+
+class ConfigView(OrgScopedAPIView):
+    """Reintentos automáticos de ejecuciones (límite y backoff) editables en BD."""
+
+    permission_classes = [IsAuthenticated, HasPermissionCode]
+    permission_code_map = {"GET": VER, "PUT": GESTIONAR}
+    serializer_class = FlowSettingsSerializer
+
+    def get(self, request):
+        return Response(FlowSettingsSerializer(config_org(self.get_organizacion())).data)
+
+    def put(self, request):
+        s = FlowSettingsSerializer(config_org(self.get_organizacion()), data=request.data, partial=True)
+        s.is_valid(raise_exception=True)
+        s.save()
+        return Response(s.data)
 
 
 class CatalogoView(APIView):

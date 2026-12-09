@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
 from .graph import validar_grafo
-from .models import Flow, FlowRun, FlowVersion
+from .models import Flow, FlowRun, FlowSettings, FlowVersion
 
 
 class FlowVersionSerializer(serializers.ModelSerializer):
@@ -56,7 +56,14 @@ class FlowRunSerializer(serializers.ModelSerializer):
         model = FlowRun
         fields = ["id", "flow", "flujo_nombre", "version_numero", "contacto_id", "conversacion_id",
                   "estado", "nodo_actual", "esperando", "contexto", "historial", "reanudar_en",
-                  "error", "creado_en", "actualizado_en"]
+                  "error", "error_nodo", "reintentos", "creado_en", "actualizado_en"]
+
+
+class FlowSettingsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FlowSettings
+        fields = ["max_reintentos", "backoff_segundos"]
+        extra_kwargs = {"max_reintentos": {"max_value": 10}, "backoff_segundos": {"max_value": 3600}}
 
 
 class SimularSerializer(serializers.Serializer):
@@ -66,6 +73,8 @@ class SimularSerializer(serializers.Serializer):
     # Si no se envía, se simula la última versión (o la indicada por número).
     numero = serializers.IntegerField(required=False)
     grafo = serializers.DictField(required=False)
+    # Precarga las variables `contacto.*` con los datos del contacto (solo lectura).
+    contacto_id = serializers.IntegerField(required=False)
 
     def validate_grafo(self, value):
         errores = validar_grafo(value)

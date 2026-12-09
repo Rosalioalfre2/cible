@@ -69,7 +69,7 @@ def test_simulador_rama_no_y_derivar():
     assert r["recorrido"][-2:] == ["k", "f"]
     r = engine.simular(GRAFO, ["Hablar con alguien"])
     assert r["estado"] == "derivado"
-    assert r["pasos"][-1]["eventos"][-1] == {"evento": "derivar", "area_id": 3,
+    assert r["pasos"][-1]["eventos"][-1] == {"evento": "derivar", "nodo": "d", "area_id": 3,
                                               "mensaje": "Te paso con una persona"}
 
 
@@ -231,3 +231,87 @@ def test_etiquetar_contacto_crea_y_asigna(env):
     etiquetar_contacto(c.id, "interesado")
     assert list(c.etiquetas.values_list("nombre", flat=True)) == ["interesado"]
     etiquetar_contacto(None, "x")  # sin contacto vinculado: no hace nada
+
+
+# ---------- simulador con traza, reintentos y vista de errores ----------
+GRAFO_ROTO = {
+    "nodes": [N("t", "trigger", tipo="mensaje_entrante"), N("m", "mensaje", texto="Hola"),
+              N("x", "condicion", variable="a")],  # sin "operador": falla con KeyError
+    "edges": [E("t", "m"), E("m", "x")],
+}
+
+
+def _run_roto(env, estado="error"):
+    flow = Flow.objects.create(organizacion=env["org"], nombre="Roto")
+    v = FlowVersion.objects.create(flow=flow, numero=1, grafo=GRAFO_ROTO)
+    run = engine.nuevo_run(v)
+    engine.ejecutar_run(run, engine.RegistroIO())
+    return flow, run
+
+
+def test_simulador_traza_con_variables_y_contacto(env):
+    from apps.contacts.models import Contact
+
+    c = Contact.objects.create(organizacion=env["org"], nombre="Ana", telefono="555")
+    fid, _ = _flow_publicado(env, {"nodes": [N("t", "trigger", tipo="mensaje_entrante"),
+                                             N("m", "mensaje", texto="Hola {{contacto.nombre}}")],
+                                   "edges": [E("t", "m")]})
+    r = env["c"].post(f"/api/flujos/flujos/{fid}/simular/", {"contacto_id": c.id}, format="json").data
+    assert r["estado"] == "completado" and r["traza"][1]["variables"]["contacto"]["nombre"] == "Ana"
+    assert r["pasos"][0]["eventos"][0] == {"evento": "mensaje", "nodo": "m", "texto": "Hola Ana", "opciones": []}
+    assert FlowRun.objects.count() == 0  # nada se persiste
+    assert env["c"].post(f"/api/flujos/flujos/{fid}/simular/", {"contacto_id": 99999},
+                         format="json").status_code == 400
+
+
+def test_error_registra_nodo_y_reintento_manual(env, settings):
+    settings.FLOWS_SYNC = True
+    env["c"].put("/api/flujos/configuracion/", {"max_reintentos": 0}, format="json")  # sin auto
+    _, run = _run_roto(env)
+    run.refresh_from_db()
+    assert run.estado == "error" and run.error_nodo == "x"
+    r = env["c"].post(f"/api/flujos/ejecuciones/{run.id}/reintentar/")
+    assert r.status_code == 200 and r.data["estado"] == "error"  # sigue roto, pero se re-ejecutó
+    run.refresh_from_db()
+    assert [h["nodo"] for h in run.historial].count("x") == 2 and run.reintentos == 0
+    # Corrige el grafo en la misma versión: el reintento sigue desde "x" sin repetir "m".
+    v = run.version
+    v.grafo = {**GRAFO_ROTO, "nodes": GRAFO_ROTO["nodes"][:2] + [N("x", "condicion", variable="a",
+                                                                   operador="existe")]}
+    v.save()
+    env["c"].post(f"/api/flujos/ejecuciones/{run.id}/reintentar/")
+    run.refresh_from_db()
+    assert run.estado == "completado" and run.error == "" and run.error_nodo == ""
+    assert [h["nodo"] for h in run.historial].count("m") == 1
+    assert env["c"].post(f"/api/flujos/ejecuciones/{run.id}/reintentar/").status_code == 400
+    assert env["asesor"].post(f"/api/flujos/ejecuciones/{run.id}/reintentar/").status_code == 403
+
+
+def test_reintento_automatico_respeta_limite_de_bd(env, monkeypatch):
+    from . import tasks
+
+    cola = []
+    monkeypatch.setattr(tasks, "encolar", lambda rid, entrada=None, delay=0: cola.append(delay))
+    _, run = _run_roto(env)
+    cfg = tasks.config_org(env["org"])
+    cfg.max_reintentos, cfg.backoff_segundos = 2, 10
+    cfg.save()
+    for _ in range(4):
+        run.refresh_from_db()
+        run.estado = "error"
+        tasks._reintento_automatico(run)
+    assert cola == [10, 20] and run.reintentos == 2  # backoff exponencial y tope
+
+
+def test_config_y_filtros_de_ejecuciones(env):
+    c = env["c"]
+    assert c.get("/api/flujos/configuracion/").data == {"max_reintentos": 3, "backoff_segundos": 30}
+    assert c.put("/api/flujos/configuracion/", {"max_reintentos": 0}, format="json").data["max_reintentos"] == 0
+    assert env["asesor"].put("/api/flujos/configuracion/", {}, format="json").status_code == 403
+    flow, run = _run_roto(env)
+    base = "/api/flujos/ejecuciones/"
+    assert c.get(f"{base}?estado=error&flow={flow.id}").data["count"] == 1
+    assert c.get(f"{base}?estado=completado").data["count"] == 0
+    assert c.get(f"{base}?desde=2999-01-01").data["count"] == 0
+    assert c.get(f"{base}?desde=hoy").status_code == 400
+    assert c.get(f"{base}{run.id}/").data["error_nodo"] == "x"
