@@ -3,7 +3,7 @@ from procrastinate.contrib.django import app
 
 from apps.core.tenancy import org_context
 
-from .models import FlowRun
+from .models import FlowRun, FlowSettings
 
 
 @app.task(name="flows.ejecutar_run", queue="flujos")
@@ -26,11 +26,28 @@ def ejecutar_run_task(run_id: int, entrada: str | None = None):
         return
     with org_context(run.flow.organizacion):
         ejecutar_run(run, entrada=entrada)
+        if run.estado == FlowRun.Estado.ERROR:
+            _reintento_automatico(run)
         if run.estado == FlowRun.Estado.ESPERANDO and run.esperando == "espera" and run.reanudar_en:
             encolar(
                 run.id,
                 delay=max(0, int((run.reanudar_en - run.actualizado_en).total_seconds())),
             )
+
+
+def config_org(org) -> FlowSettings:
+    return FlowSettings.objects.get_or_create(organizacion=org)[0]
+
+
+def _reintento_automatico(run: FlowRun):
+    """Reencola el run desde el nodo que falló, con backoff exponencial, hasta el límite de la BD."""
+    cfg = config_org(run.flow.organizacion)
+    if run.reintentos >= cfg.max_reintentos:
+        return
+    run.reintentos += 1
+    run.estado = FlowRun.Estado.EN_CURSO
+    run.save(update_fields=["estado", "reintentos", "actualizado_en"])
+    encolar(run.id, delay=cfg.backoff_segundos * 2 ** (run.reintentos - 1))
 
 
 def encolar(run_id: int, entrada: str | None = None, delay: int = 0):

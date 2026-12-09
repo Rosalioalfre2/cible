@@ -82,6 +82,9 @@ class FlowRun(models.Model):
     historial = models.JSONField(default=list, blank=True)
     reanudar_en = models.DateTimeField(null=True, blank=True)
     error = models.CharField(max_length=300, blank=True, default="")
+    # Nodo donde falló: desde ahí se reintenta. `reintentos` cuenta solo los automáticos.
+    error_nodo = models.CharField(max_length=60, blank=True, default="")
+    reintentos = models.PositiveSmallIntegerField(default=0)
     creado_en = models.DateTimeField(auto_now_add=True)
     actualizado_en = models.DateTimeField(auto_now=True)
 
@@ -91,3 +94,19 @@ class FlowRun(models.Model):
         verbose_name = "Ejecución de flujo"
         verbose_name_plural = "Ejecuciones de flujo"
         ordering = ["-creado_en"]
+
+
+class FlowSettings(models.Model):
+    """Reintentos automáticos de ejecuciones fallidas, configurables en BD (uno por organización)."""
+
+    organizacion = models.OneToOneField(
+        Organization, on_delete=models.CASCADE, related_name="config_flujos"
+    )
+    max_reintentos = models.PositiveSmallIntegerField(default=3)  # 0 = sin reintentos automáticos
+    backoff_segundos = models.PositiveIntegerField(default=30)  # espera = base * 2^(intento-1)
+
+    objects = OrgScopedManager()
+
+    class Meta:
+        verbose_name = "Configuración de Flujos"
+        verbose_name_plural = "Configuración de Flujos"
