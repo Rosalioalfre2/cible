@@ -1,4 +1,4 @@
-from django.db.models import Count
+from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status
@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.channels.models import Channel
+from apps.inbox.models import Conversation
 from apps.core.audit import registrar_evento_seguridad
 from apps.core.permissions import HasPermissionCode, require_permission
 from apps.core.viewsets import (
@@ -18,7 +19,7 @@ from apps.core.viewsets import (
     OrgScopedReadOnlyModelViewSet,
 )
 
-from . import reports, services
+from . import copiloto, reports, services
 from .adapters import AIError
 from .models import (
     FUNCIONES_IA,
@@ -36,11 +37,13 @@ from .serializers import (
     AITaskRouteSerializer,
     AIUsageLogSerializer,
     ArchivoIASerializer,
+    ConversationSummarySerializer,
     BuscarConocimientoSerializer,
     GenerarReporteSerializer,
     KnowledgeDocumentSerializer,
     SimuladorEntradaSerializer,
     SimuladorSalidaSerializer,
+    SugerenciasSerializer,
 )
 
 MAX_ARCHIVO = 25 * 1024 * 1024
@@ -283,7 +286,23 @@ class ConsumoView(OrgScopedAPIView):
     @extend_schema(responses={200: dict})
     def get(self, request):
         provs = AIProviderConfig.objects.filter(organizacion_id=self.get_organizacion_id())
-        return Response({"proveedores": [services.estado_consumo(p) for p in provs]})
+        org_id = self.get_organizacion_id()
+        mes = services._inicios()[1]
+        por_funcion = (
+            AIUsageLog.objects.filter(organizacion_id=org_id, creado_en__gte=mes)
+            .values("funcion")
+            .annotate(llamadas=Count("id"), errores=Count("id", filter=Q(exito=False)),
+                      tokens=Sum("tokens_entrada") + Sum("tokens_salida"), costo=Sum("costo_usd"))
+            .order_by("-costo", "funcion")
+        )
+        return Response({
+            "proveedores": [services.estado_consumo(p) for p in provs],
+            "por_funcion": [
+                {"funcion": f["funcion"], "llamadas": f["llamadas"], "errores": f["errores"],
+                 "tokens": f["tokens"] or 0, "costo_usd": str(f["costo"] or 0)}
+                for f in por_funcion
+            ],
+        })
 
 
 class FuncionesView(APIView):
@@ -330,3 +349,39 @@ class AIReportViewSet(OrgScopedReadOnlyModelViewSet):
                              "errors": {}}, status=400)
         reporte = reports.generar_reporte(canal, desde, hasta)
         return Response(AIReportSerializer(reporte).data)
+
+
+class _ConversacionIAView(OrgScopedAPIView):
+    """Base: conversación visible para el asesor (misma regla que la bandeja) y permiso del copiloto."""
+
+    permission_classes = [IsAuthenticated, require_permission("ia:copiloto:usar")]
+
+    def conversacion(self, request, pk) -> Conversation:
+        user = request.user
+        qs = Conversation.objects.filter(organizacion_id=self.get_organizacion_id())
+        if not user.has_perm_code("inbox:conversacion:ver_todas"):
+            dept_ids = list(user.departamentos.values_list("id", flat=True))
+            qs = qs.filter(
+                Q(asignado_a=user)
+                | (Q(asignado_a__isnull=True) & (Q(departamento_id__in=dept_ids) | Q(departamento__isnull=True)))
+            )
+        return get_object_or_404(qs.select_related("organizacion"), pk=pk)
+
+
+class SugerirRespuestasView(_ConversacionIAView):
+    @extend_schema(request=None, responses=SugerenciasSerializer)
+    def post(self, request, pk):
+        try:
+            return Response(copiloto.sugerir_respuestas(self.conversacion(request, pk), request.user))
+        except AIError as exc:
+            return _error_ia(exc)
+
+
+class ResumirConversacionView(_ConversacionIAView):
+    @extend_schema(request=None, responses=ConversationSummarySerializer)
+    def post(self, request, pk):
+        try:
+            res = copiloto.resumir_conversacion(self.conversacion(request, pk), request.user)
+        except AIError as exc:
+            return _error_ia(exc)
+        return Response(ConversationSummarySerializer(res).data, status=status.HTTP_201_CREATED)

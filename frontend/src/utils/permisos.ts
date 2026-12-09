@@ -59,6 +59,7 @@ export const PERMISOS = {
       editar: "contactos:contacto:editar",
       eliminar: "contactos:contacto:eliminar",
       exportar: "contactos:contacto:exportar",
+      fusionar: "contactos:contacto:fusionar",
     },
     habeasData: {
       ver: "contactos:habeas_data:ver",
@@ -117,6 +118,9 @@ export const PERMISOS = {
     conocimiento: {
       ver: "ia:conocimiento:ver",
       gestionar: "ia:conocimiento:gestionar",
+    },
+    copiloto: {
+      usar: "ia:copiloto:usar",
     },
     reporte: {
       generar: "ia:reporte:generar",

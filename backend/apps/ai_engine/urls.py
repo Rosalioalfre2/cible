@@ -17,5 +17,9 @@ urlpatterns = [
     path("simulador/", views.SimuladorView.as_view(), name="ia-simulador"),
     path("transcribir/", views.TranscribirView.as_view(), name="ia-transcribir"),
     path("ocr/", views.OcrView.as_view(), name="ia-ocr"),
+    path("conversaciones/<int:pk>/sugerencias/", views.SugerirRespuestasView.as_view(),
+         name="ia-sugerencias"),
+    path("conversaciones/<int:pk>/resumen/", views.ResumirConversacionView.as_view(),
+         name="ia-resumen"),
     path("", include(router.urls)),
 ]

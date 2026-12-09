@@ -49,6 +49,9 @@ import { EmailMessageMeta } from "@/features/channels/components/EmailMessageMet
 import { EmailReplyToolbar } from "@/features/channels/components/EmailReplyToolbar";
 import { formatDateTime, formatDayLabel, formatTime } from "@/utils/format";
 import { notifyError, notifySuccess } from "@/utils/notify";
+import { resumirConversacion, sugerirRespuestas } from "@/features/ia/copilotoApi";
+import { useAuthStore } from "@/store/useAuthStore";
+import { PERMISOS } from "@/utils/permisos";
 import {
   reopenConversation,
   renderQuickReply,
@@ -166,6 +169,14 @@ export function MessageThreadColumn({
   infoPanelOpen,
 }: MessageThreadColumnProps) {
   const [attachment, setAttachment] = useState<File | null>(null);
+  const puedeCopiloto = useAuthStore((st) => st.hasPermission)(PERMISOS.ia.copiloto.usar);
+  // Se guardan con el id de la conversación para ocultarlos al cambiar de conversación.
+  const [sugState, setSugState] = useState<{ id: number; lista: string[] } | null>(null);
+  const [resState, setResState] = useState<{ id: number; texto: string } | null>(null);
+  const sugerencias = sugState?.id === conversation?.id ? sugState!.lista : [];
+  const resumen = resState?.id === conversation?.id ? resState!.texto : null;
+  const setSugerencias = (f: string[] | ((l: string[]) => string[])) =>
+    setSugState((p) => ({ id: conversation!.id, lista: typeof f === "function" ? f(p?.id === conversation?.id ? p!.lista : []) : f }));
   const [pausarBotOnSend, setPausarBotOnSend] = useState(false);
   const [templateMode, setTemplateMode] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -241,6 +252,21 @@ export function MessageThreadColumn({
       )
       .slice(0, 6);
   }, [quickReplies, slashMatch]);
+
+  const sugerirMutation = useMutation({
+    mutationFn: () => sugerirRespuestas(conversation!.id),
+    onSuccess: (r) => setSugerencias(r.sugerencias),
+    onError: (err) => notifyError(err, "No se pudieron generar sugerencias."),
+  });
+
+  const resumirMutation = useMutation({
+    mutationFn: () => resumirConversacion(conversation!.id),
+    onSuccess: (r) => {
+      setResState({ id: conversation!.id, texto: r.texto });
+      notifySuccess("Resumen guardado en el contacto.");
+    },
+    onError: (err) => notifyError(err, "No se pudo generar el resumen."),
+  });
 
   const sendMutation = useMutation({
     mutationFn: async () => {
@@ -1043,6 +1069,32 @@ export function MessageThreadColumn({
               </Box>
             )}
 
+            {resumen && (
+              <Alert severity="info" onClose={() => setResState(null)} sx={{ whiteSpace: "pre-wrap" }}>
+                {resumen}
+              </Alert>
+            )}
+
+            {sugerencias.length > 0 && (
+              <Box sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+                {sugerencias.map((t, i) => (
+                  <Chip
+                    key={i}
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                    label={t.length > 90 ? `${t.slice(0, 90)}…` : t}
+                    title={t}
+                    onClick={() => {
+                      onComposerTextChange(t);
+                      setSugerencias([]);
+                    }}
+                    onDelete={() => setSugerencias((l) => l.filter((_, j) => j !== i))}
+                  />
+                ))}
+              </Box>
+            )}
+
             <Box sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
               <input
                 ref={fileInputRef}
@@ -1066,6 +1118,25 @@ export function MessageThreadColumn({
                   <Zap size={18} />
                 </IconButton>
               </Tooltip>
+
+              {puedeCopiloto && (
+                <>
+                  <Tooltip title="Sugerir respuestas con IA">
+                    <span>
+                      <IconButton size="small" disabled={sugerirMutation.isPending} onClick={() => sugerirMutation.mutate()} sx={{ mb: 0.5 }}>
+                        {sugerirMutation.isPending ? <CircularProgress size={16} /> : <Sparkles size={18} />}
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                  <Tooltip title="Resumir conversación (se guarda en el contacto)">
+                    <span>
+                      <IconButton size="small" disabled={resumirMutation.isPending} onClick={() => resumirMutation.mutate()} sx={{ mb: 0.5 }}>
+                        {resumirMutation.isPending ? <CircularProgress size={16} /> : <FileText size={18} />}
+                      </IconButton>
+                    </span>
+                  </Tooltip>
+                </>
+              )}
 
               <TextField
                 multiline

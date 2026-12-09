@@ -2,14 +2,17 @@ from datetime import timedelta
 
 from django.db.models import Count, Q
 from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from apps.contacts.duplicados import detectar_duplicados, fusionar_contactos, linea_de_tiempo
 from apps.contacts.habeas_services import (
     approve_habeas_request,
     cancel_habeas_request,
@@ -28,6 +31,9 @@ from apps.contacts.models import (
 from apps.contacts.serializers import (
     AlliedOrganizationSerializer,
     Contact360Serializer,
+    ContactMergeSerializer,
+    ContactTimelineEventSerializer,
+    DuplicateGroupSerializer,
     ContactImportResultSerializer,
     ContactImportSerializer,
     ContactSerializer,
@@ -234,6 +240,9 @@ class ContactViewSet(OrgScopedModelViewSet):
         "list": "contactos:contacto:ver",
         "retrieve": "contactos:contacto:ver",
         "vista_360": "contactos:contacto:ver",
+        "linea_tiempo": "contactos:contacto:ver",
+        "duplicados": "contactos:contacto:fusionar",
+        "fusionar": "contactos:contacto:fusionar",
         "create": "contactos:contacto:crear",
         "update": "contactos:contacto:editar",
         "partial_update": "contactos:contacto:editar",
@@ -359,8 +368,40 @@ class ContactViewSet(OrgScopedModelViewSet):
             "actividades_proximas": actividades,
             "historial_cambios": history_entries,
             "metricas": metricas,
+            "resumenes_ia": [
+                {"id": r.id, "conversacion_id": r.conversacion_id, "texto": r.texto,
+                 "es_mock": r.es_mock, "creado_en": r.creado_en}
+                for r in contact.resumenes_ia.all()[:10]
+            ],
         }
         return Response(payload)
+
+    @extend_schema(responses=ContactTimelineEventSerializer(many=True), tags=["Contactos"])
+    @action(detail=True, methods=["get"], url_path="linea-tiempo", pagination_class=None)
+    def linea_tiempo(self, request, pk=None):
+        return Response(linea_de_tiempo(self.get_object()))
+
+    @extend_schema(responses=DuplicateGroupSerializer(many=True), tags=["Contactos"])
+    @action(detail=False, methods=["get"], pagination_class=None)
+    def duplicados(self, request):
+        grupos = detectar_duplicados(request.user.organizacion_id)
+        return Response(DuplicateGroupSerializer(grupos, many=True, context={"request": request}).data)
+
+    @extend_schema(request=ContactMergeSerializer, responses=ContactSerializer, tags=["Contactos"])
+    @action(detail=False, methods=["post"])
+    def fusionar(self, request):
+        s = ContactMergeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        principal = get_object_or_404(self.get_queryset(), pk=s.validated_data["principal"])
+        duplicados = list(self.get_queryset().filter(pk__in=s.validated_data["duplicados"]))
+        if len(duplicados) != len(set(s.validated_data["duplicados"])):
+            raise ValidationError({"duplicados": "Algún contacto no existe o está archivado."})
+        fusionado = fusionar_contactos(principal, duplicados, request.user)
+        registrar_evento_seguridad(
+            request, evento="CONTACT_MERGED",
+            detalle={"principal_id": principal.id, "duplicados_ids": [d.id for d in duplicados]},
+        )
+        return Response(ContactSerializer(fusionado, context={"request": request}).data)
 
     @extend_schema(
         request=HabeasDataUpdateSerializer,

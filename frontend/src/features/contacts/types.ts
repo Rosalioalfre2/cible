@@ -110,3 +110,6 @@ export function unwrapArray<T>(data: T[] | { results?: T[] } | null | undefined)
   if (Array.isArray(data)) return data;
   return Array.isArray(data.results) ? data.results : [];
 }
+
+export type DuplicateGroup = components["schemas"]["DuplicateGroup"];
+export type ContactTimelineEvent = components["schemas"]["ContactTimelineEvent"];

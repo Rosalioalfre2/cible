@@ -9,6 +9,7 @@ from .models import (
     AIReport,
     AITaskRoute,
     AIUsageLog,
+    ConversationSummary,
     KnowledgeDocument,
 )
 
@@ -178,3 +179,19 @@ class GenerarReporteSerializer(serializers.Serializer):
     canal = serializers.IntegerField()
     desde = serializers.DateField(required=False)
     hasta = serializers.DateField(required=False)
+
+
+class ConversationSummarySerializer(serializers.ModelSerializer):
+    creado_por_nombre = serializers.CharField(source="creado_por.nombre_completo", read_only=True,
+                                              default="")
+
+    class Meta:
+        model = ConversationSummary
+        fields = ["id", "conversacion", "texto", "es_mock", "creado_por_nombre", "creado_en"]
+        read_only_fields = fields
+
+
+class SugerenciasSerializer(serializers.Serializer):
+    sugerencias = serializers.ListField(child=serializers.CharField())
+    usa_conocimiento = serializers.BooleanField()
+    mock = serializers.BooleanField()

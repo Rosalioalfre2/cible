@@ -478,7 +478,31 @@ class Contact360Serializer(serializers.Serializer):
     actividades_proximas = serializers.ListField(child=serializers.DictField())
     historial_cambios = serializers.ListField(child=serializers.DictField())
     metricas = serializers.DictField()
+    resumenes_ia = serializers.ListField(child=serializers.DictField())
 
     @extend_schema_field(serializers.DictField())
     def to_representation(self, instance):
         return instance
+
+
+class DuplicateGroupSerializer(serializers.Serializer):
+    coincide_por = serializers.ListField(child=serializers.CharField())
+    contactos = ContactSerializer(many=True)
+
+
+class ContactMergeSerializer(serializers.Serializer):
+    principal = serializers.IntegerField()
+    duplicados = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
+
+
+class ContactTimelineEventSerializer(serializers.Serializer):
+    conversacion_id = serializers.IntegerField()
+    canal = serializers.CharField()
+    canal_tipo = serializers.CharField()
+    asunto = serializers.CharField(allow_blank=True)
+    tipo = serializers.CharField()
+    direccion = serializers.CharField()
+    contenido = serializers.CharField(allow_blank=True)
+    autor = serializers.CharField(allow_null=True)
+    es_bot = serializers.BooleanField()
+    fecha = serializers.CharField(allow_null=True)

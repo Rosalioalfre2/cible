@@ -49,7 +49,8 @@ function Fila({ p, c, puede }: { p: Proveedor; c?: Consumo; puede: boolean }) {
 
 export function TopesTab() {
   const { data: provs, isLoading } = useProveedores();
-  const { data: consumo } = useConsumo();
+  const { data: consumoData, isLoading: lc } = useConsumo();
+  const consumo = consumoData?.proveedores;
   const { data: uso, isLoading: lu } = useUso();
   const puede = useAuthStore((s) => s.hasPermission)(PERMISOS.ia.proveedor.gestionar);
   if (isLoading) return <Skeleton variant="rounded" height={200} />;
@@ -59,6 +60,20 @@ export function TopesTab() {
         {!provs?.length && <Typography color="text.secondary">Configura un proveedor para definir topes.</Typography>}
         {provs?.map((p) => <Fila key={`${p.id}-${p.actualizado_en}`} p={p} c={consumo?.find((x) => x.proveedor_id === p.id)} puede={puede} />)}
       </Stack>
+      <Box>
+        <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Consumo del mes por función</Typography>
+        {lc ? <Skeleton variant="rounded" height={90} /> : (
+          <Table size="small">
+            <TableHead><TableRow><TableCell>Función</TableCell><TableCell align="right">Llamadas</TableCell><TableCell align="right">Errores</TableCell><TableCell align="right">Tokens</TableCell><TableCell align="right">USD</TableCell></TableRow></TableHead>
+            <TableBody>
+              {consumoData?.por_funcion.map((f) => (
+                <TableRow key={f.funcion}><TableCell>{f.funcion}</TableCell><TableCell align="right">{f.llamadas}</TableCell><TableCell align="right">{f.errores}</TableCell><TableCell align="right">{f.tokens}</TableCell><TableCell align="right">{f.costo_usd}</TableCell></TableRow>
+              ))}
+              {!consumoData?.por_funcion.length && <TableRow><TableCell colSpan={5}>Sin consumo este mes.</TableCell></TableRow>}
+            </TableBody>
+          </Table>
+        )}
+      </Box>
       <Box>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>Uso reciente</Typography>
         {lu ? <Skeleton variant="rounded" height={120} /> : (
