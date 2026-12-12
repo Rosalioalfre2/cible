@@ -162,7 +162,7 @@ class BoardViewSet(OrgScopedModelViewSet):
         return Response(BoardStageSerializer(ordered, many=True).data)
 
     @extend_schema(responses=IndicadorTableroSerializer(many=True), tags=["CRM - Tableros"])
-    @action(detail=False, methods=["get"])
+    @action(detail=False, methods=["get"], pagination_class=None)
     def indicadores(self, request):
         """Conteo de casos por tablero y etapa, con semáforo de actividades pendientes."""
         org_id = request.user.organizacion_id

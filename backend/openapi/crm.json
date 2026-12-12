@@ -5806,19 +5806,6 @@ paths:
       operationId: crm_tableros_indicadores_list
       description: Conteo de casos por tablero y etapa, con semáforo de actividades
         pendientes.
-      parameters:
-      - name: page
-        required: false
-        in: query
-        description: Un número de página dentro del conjunto de resultados paginado.
-        schema:
-          type: integer
-      - name: page_size
-        required: false
-        in: query
-        description: Número de resultados a devolver por página.
-        schema:
-          type: integer
       tags:
       - CRM - Tableros
       security:
@@ -5828,7 +5815,9 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/PaginatedIndicadorTableroList'
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicadorTablero'
           description: ''
   /api/crm/tipos-actividad/:
     get:
@@ -15502,31 +15491,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HabeasDataRequest'
-    PaginatedIndicadorTableroList:
-      type: object
-      required:
-      - count
-      - page
-      - page_size
-      - total_pages
-      - results
-      properties:
-        count:
-          type: integer
-          example: 42
-        page:
-          type: integer
-          example: 1
-        page_size:
-          type: integer
-          example: 25
-        total_pages:
-          type: integer
-          example: 2
-        results:
-          type: array
-          items:
-            $ref: '#/components/schemas/IndicadorTablero'
     PaginatedInternalNoteList:
       type: object
       required:

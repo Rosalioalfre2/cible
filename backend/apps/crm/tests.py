@@ -398,3 +398,23 @@ def test_indicadores_por_tablero_y_etapa(crm_env):
 
     # Sin sesión no se ve nada
     assert APIClient().get("/api/crm/tableros/indicadores/").status_code in (401, 403)
+
+
+@pytest.mark.django_db
+def test_plantilla_prospectos_navidad_se_importa(crm_env):
+    from pathlib import Path
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.contacts.services import import_contacts_file
+
+    org = crm_env["org"]
+    call_command("configurar_funavid")
+    ruta = Path(__file__).resolve().parents[3] / "docs" / "plantillas" / "prospectos_navidad_2026.csv"
+    archivo = SimpleUploadedFile("prospectos.csv", ruta.read_bytes(), content_type="text/csv")
+    resultado = import_contacts_file(archivo, organizacion=org, usuario=crm_env["admin"])
+    assert not resultado.get("errores"), resultado
+    contacto = Contact.objects.get(organizacion=org, correo="rse@empresa-ejemplo.co")
+    assert contacto.organizacion_aliada.nombre == "Empresa Ejemplo S.A.S."
+    assert contacto.campos_dinamicos["estado_verificacion"] == "Verificado"
+    assert contacto.campos_dinamicos["fuente_verificacion"] == "RUES"

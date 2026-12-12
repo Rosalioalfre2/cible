@@ -135,13 +135,19 @@ def sembrar_plantilla_funavid(org: Organization) -> dict:
             )
             creado["etapas"] += int(nueva)
 
-    for clave, etiqueta, tipo, opciones, orden in CAMPOS_VERIFICACION_ALIADOS:
-        _, nuevo = CustomFieldDefinition.objects.get_or_create(
-            organizacion=org,
-            entidad=CustomFieldDefinition.Entidad.ORGANIZACION_ALIADA,
-            clave=clave,
-            defaults={"etiqueta": etiqueta, "tipo": tipo, "opciones": opciones, "orden": orden},
-        )
-        creado["campos"] += int(nuevo)
+    # En la organización aliada y también en el contacto: el importador de contactos
+    # solo lee campos del contacto, así la plantilla CSV de prospección trae su trazabilidad.
+    for entidad in (
+        CustomFieldDefinition.Entidad.ORGANIZACION_ALIADA,
+        CustomFieldDefinition.Entidad.CONTACTO,
+    ):
+        for clave, etiqueta, tipo, opciones, orden in CAMPOS_VERIFICACION_ALIADOS:
+            _, nuevo = CustomFieldDefinition.objects.get_or_create(
+                organizacion=org,
+                entidad=entidad,
+                clave=clave,
+                defaults={"etiqueta": etiqueta, "tipo": tipo, "opciones": opciones, "orden": orden},
+            )
+            creado["campos"] += int(nuevo)
 
     return creado
