@@ -35,6 +35,7 @@ from apps.crm.serializers import (
     ChatterItemSerializer,
     CompleteActivitySerializer,
     DeriveCaseSerializer,
+    IndicadorTableroSerializer,
     KanbanBoardResponseSerializer,
     MoveStageSerializer,
     SemaphoreSummarySerializer,
@@ -107,6 +108,7 @@ class BoardViewSet(OrgScopedModelViewSet):
         "list": "seguimiento:caso:ver",
         "retrieve": "seguimiento:caso:ver",
         "kanban": "seguimiento:caso:ver",
+        "indicadores": "seguimiento:caso:ver",
         "create": "seguimiento:caso:editar",
         "update": "seguimiento:caso:editar",
         "partial_update": "seguimiento:caso:editar",
@@ -158,6 +160,66 @@ class BoardViewSet(OrgScopedModelViewSet):
                 stage.save(update_fields=["orden", "actualizado_en"])
         ordered = board.etapas.order_by("orden", "id")
         return Response(BoardStageSerializer(ordered, many=True).data)
+
+    @extend_schema(responses=IndicadorTableroSerializer(many=True), tags=["CRM - Tableros"])
+    @action(detail=False, methods=["get"])
+    def indicadores(self, request):
+        """Conteo de casos por tablero y etapa, con semáforo de actividades pendientes."""
+        org_id = request.user.organizacion_id
+        hoy = timezone.localdate()
+        boards = (
+            Board.objects.filter(organizacion_id=org_id, activo=True)
+            .prefetch_related("etapas")
+            .order_by("-es_predeterminado", "nombre", "id")
+        )
+        conteo_etapas = {
+            row["etapa_id"]: row["n"]
+            for row in Case.objects.filter(organizacion_id=org_id)
+            .values("etapa_id")
+            .annotate(n=Count("id"))
+        }
+        pendientes = CaseActivity.objects.filter(
+            organizacion_id=org_id, estado=CaseActivity.Estado.PENDIENTE
+        )
+        resultado = []
+        for board in boards:
+            etapas = sorted((e for e in board.etapas.all() if e.activo), key=lambda e: (e.orden, e.id))
+            filas = [
+                {
+                    "id": e.id,
+                    "nombre": e.nombre,
+                    "color": e.color,
+                    "orden": e.orden,
+                    "es_cierre_exitoso": e.es_cierre_exitoso,
+                    "es_cierre_descartado": e.es_cierre_descartado,
+                    "cantidad": conteo_etapas.get(e.id, 0),
+                }
+                for e in etapas
+            ]
+            casos = Case.objects.filter(organizacion_id=org_id, tablero=board)
+            abiertos = casos.filter(
+                etapa__es_cierre_exitoso=False, etapa__es_cierre_descartado=False
+            )
+            acts = pendientes.filter(caso__tablero=board)
+            resultado.append(
+                {
+                    "id": board.id,
+                    "nombre": board.nombre,
+                    "color": board.color,
+                    "total_casos": casos.count(),
+                    "abiertos": abiertos.count(),
+                    "cerrados_exitosos": casos.filter(etapa__es_cierre_exitoso=True).count(),
+                    "cerrados_descartados": casos.filter(etapa__es_cierre_descartado=True).count(),
+                    "actividades_vencidas": acts.filter(fecha_vencimiento__lt=hoy).count(),
+                    "actividades_hoy": acts.filter(fecha_vencimiento=hoy).count(),
+                    "actividades_futuras": acts.filter(fecha_vencimiento__gt=hoy).count(),
+                    "casos_sin_actividad": abiertos.exclude(
+                        actividades__estado=CaseActivity.Estado.PENDIENTE
+                    ).count(),
+                    "etapas": filas,
+                }
+            )
+        return Response(IndicadorTableroSerializer(resultado, many=True).data)
 
     @extend_schema(responses=KanbanBoardResponseSerializer, tags=["CRM - Tableros"])
     @action(detail=True, methods=["get"])

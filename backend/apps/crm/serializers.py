@@ -513,3 +513,28 @@ class SemaphoreSummarySerializer(serializers.Serializer):
     hoy = serializers.IntegerField()
     futuras = serializers.IntegerField()
     total_pendientes = serializers.IntegerField()
+
+
+class IndicadorEtapaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    color = serializers.CharField()
+    orden = serializers.IntegerField()
+    es_cierre_exitoso = serializers.BooleanField()
+    es_cierre_descartado = serializers.BooleanField()
+    cantidad = serializers.IntegerField()
+
+
+class IndicadorTableroSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    nombre = serializers.CharField()
+    color = serializers.CharField()
+    total_casos = serializers.IntegerField()
+    abiertos = serializers.IntegerField()
+    cerrados_exitosos = serializers.IntegerField()
+    cerrados_descartados = serializers.IntegerField()
+    actividades_vencidas = serializers.IntegerField()
+    actividades_hoy = serializers.IntegerField()
+    actividades_futuras = serializers.IntegerField()
+    casos_sin_actividad = serializers.IntegerField()
+    etapas = IndicadorEtapaSerializer(many=True)
