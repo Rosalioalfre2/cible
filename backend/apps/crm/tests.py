@@ -309,3 +309,112 @@ def test_activities_semaphore_derivation_and_chatter(crm_env):
     assert chatter_deriv.status_code == 200
     assert len(chatter_deriv.data) == 1
     assert dep_destino.nombre in chatter_deriv.data[0]["titulo"]
+
+
+@pytest.mark.django_db
+def test_configurar_funavid_es_idempotente(crm_env):
+    from apps.contacts.models import CustomFieldDefinition
+
+    org = crm_env["org"]
+    call_command("configurar_funavid", "--org", org.slug)
+    call_command("configurar_funavid")  # segunda vez: no duplica
+
+    nombres = set(Board.objects.filter(organizacion=org).values_list("nombre", flat=True))
+    assert {
+        "Donaciones Navidad 2026",
+        "Convenios y alianzas",
+        "Proyectos y convocatorias",
+        "Voluntariado",
+    } <= nombres
+    navidad = Board.objects.get(organizacion=org, nombre="Donaciones Navidad 2026")
+    etapas = list(navidad.etapas.order_by("orden").values_list("nombre", flat=True))
+    assert etapas[:6] == [
+        "Solicitada",
+        "Respondida",
+        "Comprometida",
+        "Recibida",
+        "Soporte archivado",
+        "Agradecida",
+    ]
+    assert navidad.etapas.filter(es_inicial=True).count() == 1
+    assert navidad.etapas.get(nombre="Agradecida").es_cierre_exitoso
+    assert (
+        CustomFieldDefinition.objects.filter(
+            organizacion=org,
+            entidad=CustomFieldDefinition.Entidad.ORGANIZACION_ALIADA,
+            clave="estado_verificacion",
+        ).count()
+        == 1
+    )
+
+
+@pytest.mark.django_db
+def test_configurar_funavid_org_inexistente(crm_env):
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError):
+        call_command("configurar_funavid", "--org", "no-existe")
+
+
+@pytest.mark.django_db
+def test_indicadores_por_tablero_y_etapa(crm_env):
+    from apps.crm.models import CaseActivity
+
+    org = crm_env["org"]
+    call_command("configurar_funavid")
+    navidad = Board.objects.get(organizacion=org, nombre="Donaciones Navidad 2026")
+    solicitada = navidad.etapas.get(nombre="Solicitada")
+    agradecida = navidad.etapas.get(nombre="Agradecida")
+    c1 = Case.objects.create(
+        organizacion=org, titulo="Mercados Empresa A", tablero=navidad, etapa=solicitada,
+        contacto=crm_env["contacto"], datos_extra={"tipo": "especie", "valor_o_cantidad": 20},
+    )
+    Case.objects.create(
+        organizacion=org, titulo="Kits Empresa B", tablero=navidad, etapa=solicitada,
+        contacto=crm_env["contacto"],
+    )
+    Case.objects.create(
+        organizacion=org, titulo="Cobijas Empresa C", tablero=navidad, etapa=agradecida,
+        contacto=crm_env["contacto"],
+    )
+    CaseActivity.objects.create(
+        organizacion=org, caso=c1, tipo=crm_env["act_type"], resumen="Llamar de nuevo",
+        fecha_vencimiento=timezone.localdate() - timedelta(days=2),
+    )
+
+    # La Dirección (solo lectura) puede consultar los indicadores
+    resp = _client(crm_env["directora"]).get("/api/crm/tableros/indicadores/")
+    assert resp.status_code == 200
+    fila = next(t for t in resp.data if t["nombre"] == "Donaciones Navidad 2026")
+    assert fila["total_casos"] == 3
+    assert fila["abiertos"] == 2
+    assert fila["cerrados_exitosos"] == 1
+    assert fila["actividades_vencidas"] == 1
+    assert fila["casos_sin_actividad"] == 1
+    por_etapa = {e["nombre"]: e["cantidad"] for e in fila["etapas"]}
+    assert por_etapa["Solicitada"] == 2
+    assert por_etapa["Agradecida"] == 1
+    assert por_etapa["Recibida"] == 0
+
+    # Sin sesión no se ve nada
+    assert APIClient().get("/api/crm/tableros/indicadores/").status_code in (401, 403)
+
+
+@pytest.mark.django_db
+def test_plantilla_prospectos_navidad_se_importa(crm_env):
+    from pathlib import Path
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from apps.contacts.services import import_contacts_file
+
+    org = crm_env["org"]
+    call_command("configurar_funavid")
+    ruta = Path(__file__).resolve().parents[3] / "docs" / "plantillas" / "prospectos_navidad_2026.csv"
+    archivo = SimpleUploadedFile("prospectos.csv", ruta.read_bytes(), content_type="text/csv")
+    resultado = import_contacts_file(archivo, organizacion=org, usuario=crm_env["admin"])
+    assert not resultado.get("errores"), resultado
+    contacto = Contact.objects.get(organizacion=org, correo="rse@empresa-ejemplo.co")
+    assert contacto.organizacion_aliada.nombre == "Empresa Ejemplo S.A.S."
+    assert contacto.campos_dinamicos["estado_verificacion"] == "Verificado"
+    assert contacto.campos_dinamicos["fuente_verificacion"] == "RUES"

@@ -21,6 +21,7 @@ import type {
   ChatterItem,
   DepartmentOption,
   DeriveCaseRequest,
+  IndicadorTablero,
   KanbanBoardResponse,
   MoveStageRequest,
   PaginatedCaseActivityList,
@@ -379,4 +380,11 @@ export async function listDepartments(): Promise<DepartmentOption[]> {
   });
   if (error || !data) return [];
   return data.results.filter((d) => d.activo !== false);
+}
+
+// Indicadores por tablero y etapa (tablero de la Dirección)
+export async function getIndicadores(): Promise<IndicadorTablero[]> {
+  const { data, error } = await apiClient.GET("/api/crm/tableros/indicadores/");
+  if (error || !data) throw error;
+  return data;
 }

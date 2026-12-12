@@ -1,0 +1,2 @@
+nombre,apellido,cargo,telefono,correo,organizacion_aliada,ciudad,pais,canal_origen,etiquetas,habeas_data_estado,nit,sector,municipio,fuente_verificacion,fecha_verificacion,estado_verificacion,motivo_descarte,evidencia_url,notas
+Contacto,Ejemplo,Gerente de RSE,+57 604 000 0000,rse@empresa-ejemplo.co,Empresa Ejemplo S.A.S.,Medellín,Colombia,prospeccion,navidad-2026,pendiente,900000000-0,Alimentos,Medellín,RUES,10/12/2026,Verificado,,https://www.rues.org.co/,FILA DE EJEMPLO: bórrala antes de importar

@@ -2298,6 +2298,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/crm/tableros/indicadores/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Conteo de casos por tablero y etapa, con semáforo de actividades pendientes. */
+        get: operations["crm_tableros_indicadores_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/crm/tipos-actividad/": {
         parameters: {
             query?: never;
@@ -5367,6 +5384,29 @@ export interface components {
             database_vendor: string;
             procrastinate: string;
             sse_backend: string;
+        };
+        IndicadorEtapa: {
+            id: number;
+            nombre: string;
+            color: string;
+            orden: number;
+            es_cierre_exitoso: boolean;
+            es_cierre_descartado: boolean;
+            cantidad: number;
+        };
+        IndicadorTablero: {
+            id: number;
+            nombre: string;
+            color: string;
+            total_casos: number;
+            abiertos: number;
+            cerrados_exitosos: number;
+            cerrados_descartados: number;
+            actividades_vencidas: number;
+            actividades_hoy: number;
+            actividades_futuras: number;
+            casos_sin_actividad: number;
+            etapas: components["schemas"]["IndicadorEtapa"][];
         };
         InternalNote: {
             readonly id: number;
@@ -12544,6 +12584,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedBoardStageList"];
+                };
+            };
+        };
+    };
+    crm_tableros_indicadores_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IndicadorTablero"][];
                 };
             };
         };

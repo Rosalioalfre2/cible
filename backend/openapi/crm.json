@@ -5801,6 +5801,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedBoardStageList'
           description: ''
+  /api/crm/tableros/indicadores/:
+    get:
+      operationId: crm_tableros_indicadores_list
+      description: Conteo de casos por tablero y etapa, con semáforo de actividades
+        pendientes.
+      tags:
+      - CRM - Tableros
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IndicadorTablero'
+          description: ''
   /api/crm/tipos-actividad/:
     get:
       operationId: crm_tipos_actividad_list
@@ -13749,6 +13767,73 @@ components:
       - procrastinate
       - sse_backend
       - status
+    IndicadorEtapa:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        color:
+          type: string
+        orden:
+          type: integer
+        es_cierre_exitoso:
+          type: boolean
+        es_cierre_descartado:
+          type: boolean
+        cantidad:
+          type: integer
+      required:
+      - cantidad
+      - color
+      - es_cierre_descartado
+      - es_cierre_exitoso
+      - id
+      - nombre
+      - orden
+    IndicadorTablero:
+      type: object
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        color:
+          type: string
+        total_casos:
+          type: integer
+        abiertos:
+          type: integer
+        cerrados_exitosos:
+          type: integer
+        cerrados_descartados:
+          type: integer
+        actividades_vencidas:
+          type: integer
+        actividades_hoy:
+          type: integer
+        actividades_futuras:
+          type: integer
+        casos_sin_actividad:
+          type: integer
+        etapas:
+          type: array
+          items:
+            $ref: '#/components/schemas/IndicadorEtapa'
+      required:
+      - abiertos
+      - actividades_futuras
+      - actividades_hoy
+      - actividades_vencidas
+      - casos_sin_actividad
+      - cerrados_descartados
+      - cerrados_exitosos
+      - color
+      - etapas
+      - id
+      - nombre
+      - total_casos
     InternalNote:
       type: object
       properties:
