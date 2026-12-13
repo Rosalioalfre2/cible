@@ -33,7 +33,7 @@ export function MetricasCampanaDialog({ campana, onClose }: { campana: Campana |
             <Table size="small" sx={{ mt: 2 }}>
               <TableHead><TableRow><TableCell /> {COLUMNAS.map(([k, l]) => <TableCell key={k} align="right">{l}</TableCell>)}</TableRow></TableHead>
               <TableBody>
-                {(hayAB ? filas : [{ nombre: "Total", ...data!.total }]).map((f) => (
+                {filas.map((f) => (
                   <TableRow key={f.nombre}><TableCell>{f.nombre}</TableCell>{COLUMNAS.map(([k]) => <TableCell key={k} align="right">{f[k]}</TableCell>)}</TableRow>
                 ))}
               </TableBody>

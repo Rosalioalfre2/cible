@@ -175,8 +175,8 @@ export function MessageThreadColumn({
   // Se guardan con el id de la conversación para ocultarlos al cambiar de conversación.
   const [sugState, setSugState] = useState<{ id: number; lista: string[] } | null>(null);
   const [resState, setResState] = useState<{ id: number; texto: string } | null>(null);
-  const sugerencias = sugState?.id === conversation?.id ? sugState!.lista : [];
-  const resumen = resState?.id === conversation?.id ? resState!.texto : null;
+  const sugerencias = conversation && sugState?.id === conversation.id ? sugState!.lista : [];
+  const resumen = conversation && resState?.id === conversation.id ? resState!.texto : null;
   const setSugerencias = (f: string[] | ((l: string[]) => string[])) =>
     setSugState((p) => ({ id: conversation!.id, lista: typeof f === "function" ? f(p?.id === conversation?.id ? p!.lista : []) : f }));
   const [pausarBotOnSend, setPausarBotOnSend] = useState(false);
