@@ -46,8 +46,12 @@ def set_current_org(org_or_id) -> tuple[Token, Token]:
 def reset_current_org(tokens: tuple[Token, Token]) -> None:
     """Restaura el estado previo del contexto de organización."""
     t_id, t_obj = tokens
-    _current_org_id.reset(t_id)
-    _current_org.reset(t_obj)
+    for var, token in ((_current_org_id, t_id), (_current_org, t_obj)):
+        try:
+            var.reset(token)
+        except ValueError:
+            # ASGI: el token nació en otro Context (hilo de sync_to_async); el Context actual se limpia a mano.
+            var.set(None)
 
 
 @contextmanager
